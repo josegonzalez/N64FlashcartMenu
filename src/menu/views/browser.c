@@ -167,18 +167,42 @@ static int compare_entry (const void *pa, const void *pb) {
 }
 
 /**
+ * @brief Skip a leading `N) ` ordering prefix, mirroring NextUI's
+ *        trimSortingMeta.
+ *
+ * Filenames may start with digits and a closing parenthesis (e.g. `001) `)
+ * purely to control their sort position; the prefix is hidden from display
+ * while the raw name keeps driving the sort order.
+ */
+static const char *trim_sorting_meta (const char *name) {
+    const char *p = name;
+    while (isdigit((unsigned char) (*p))) {
+        p++;
+    }
+    if (*p != ')') {
+        return name;
+    }
+    p++;
+    while (*p == ' ' || *p == '\t') {
+        p++;
+    }
+    return p;
+}
+
+/**
  * @brief Compute the cleaned-up display name used by the NextUI theme.
  *
- * Mirrors NextUI's getDisplayName: strips one to four character file
- * extensions (repeatedly, for stacked ones), removes trailing parenthesized
- * or bracketed tag groups, and trims trailing whitespace. Falls back to the
- * pre-tag-stripping name when stripping would empty the string.
+ * Mirrors NextUI's getDisplayName: hides a leading `N) ` ordering prefix,
+ * strips one to four character file extensions (repeatedly, for stacked
+ * ones), removes trailing parenthesized or bracketed tag groups, and trims
+ * trailing whitespace. Falls back to the pre-tag-stripping name when
+ * stripping would empty the string.
  */
 static void entry_display_name (const char *in_name, char *out_name, size_t out_size) {
     char work_name[256];
     char *tmp;
 
-    snprintf(out_name, out_size, "%s", in_name);
+    snprintf(out_name, out_size, "%s", trim_sorting_meta(in_name));
 
     // remove extension(s), eg. .p8.png
     while ((tmp = strrchr(out_name, '.')) != NULL) {
@@ -244,8 +268,10 @@ static void assign_display_names (entry_t *list, int entries) {
 
     for (int i = 0; i < entries; i++) {
         if (collides[i]) {
+            // Colliding entries fall back to their full filename, still with
+            // the ordering prefix hidden (as NextUI does for unique names).
             free(list[i].display_name);
-            list[i].display_name = NULL;
+            list[i].display_name = strdup(trim_sorting_meta(list[i].name));
         }
     }
 
