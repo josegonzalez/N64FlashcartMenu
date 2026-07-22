@@ -162,6 +162,7 @@ test-fixtures:
 	@mkdir -p $(FILESYSTEM_DIR)/menu
 	@cp -R tests/fixtures/menu/metadata $(FILESYSTEM_DIR)/menu/metadata
 	@cp "tests/fixtures/menu/config.$(TEST_THEME).ini" $(FILESYSTEM_DIR)/menu/config.ini
+	@cp tests/fixtures/menu/history.ini $(FILESYSTEM_DIR)/menu/history.ini
 .PHONY: test-fixtures
 else
 FILESYSTEM += clean-test-fixtures

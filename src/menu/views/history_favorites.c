@@ -86,14 +86,14 @@ static void process(menu_t *menu) {
             menu->next_mode = MENU_MODE_LOAD_ROM;
             sound_play_effect(SFX_ENTER);
         }
-    } else if (menu->actions.go_left && (!theme_is_nextui() || menu->actions.go_fast)) {
+    } else if (menu->actions.go_left && !theme_is_nextui()) {
         if(tab_context == BOOKKEEPING_TAB_CONTEXT_FAVORITE) {
             menu->next_mode = MENU_MODE_HISTORY;
         } else if(tab_context == BOOKKEEPING_TAB_CONTEXT_HISTORY) {
             menu->next_mode = MENU_MODE_BROWSER;
         }
         sound_play_effect(SFX_CURSOR);
-    } else if (menu->actions.go_right && (!theme_is_nextui() || menu->actions.go_fast)) {
+    } else if (menu->actions.go_right && !theme_is_nextui()) {
         if(tab_context == BOOKKEEPING_TAB_CONTEXT_FAVORITE) {
             menu->next_mode = MENU_MODE_BROWSER;
         } else if(tab_context == BOOKKEEPING_TAB_CONTEXT_HISTORY) {

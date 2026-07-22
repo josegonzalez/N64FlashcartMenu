@@ -124,12 +124,33 @@ def main():
     os.makedirs(metadata_dir, exist_ok=True)
     make_art(os.path.join(metadata_dir, "boxart_front.png"), "GoldenEye 007", "#B71C1C", (158, 112))
 
+    # Bookkeeping content so the History and Favorites virtual folders appear
+    # at the browser root under the NextUI theme.
+    with open(os.path.join(MENU_DIR, "history.ini"), "w") as f:
+        f.write("[history]\n")
+        for i, name in enumerate(["GoldenEye 007 (USA)", "Banjo-Kazooie (USA)", "Mario Kart 64 (USA)"]):
+            f.write(f"{i}_primary_path=rom:/games/{name}.z64\n")
+            f.write(f"{i}_secondary_path=\n")
+            f.write(f"{i}_type=1\n")
+        f.write("[favorite]\n")
+        for i, name in enumerate(["GoldenEye 007 (USA)", "The Legend of Zelda - Ocarina of Time (USA)"]):
+            f.write(f"{i}_primary_path=rom:/games/{name}.z64\n")
+            f.write(f"{i}_secondary_path=\n")
+            f.write(f"{i}_type=1\n")
+
     for theme in ("nextui", "classic"):
         with open(os.path.join(MENU_DIR, f"config.{theme}.ini"), "w") as f:
             f.write("[menu]\n")
             f.write(f"theme={theme}\n")
             f.write("first_run=false\n")
             f.write("default_directory=/games\n")
+
+    # Variant that boots at the storage root, where the virtual folders live.
+    with open(os.path.join(MENU_DIR, "config.nextuiroot.ini"), "w") as f:
+        f.write("[menu]\n")
+        f.write("theme=nextui\n")
+        f.write("first_run=false\n")
+        f.write("default_directory=/\n")
 
     print(f"fixtures written to {FIXTURES_DIR}")
 

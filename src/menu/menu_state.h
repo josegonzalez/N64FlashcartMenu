@@ -65,7 +65,9 @@ typedef enum {
     ENTRY_TYPE_TEXT,
     ENTRY_TYPE_ARCHIVE,
     ENTRY_TYPE_ARCHIVED,
-    ENTRY_TYPE_ROM_META
+    ENTRY_TYPE_ROM_META,
+    ENTRY_TYPE_VIRTUAL_HISTORY,   /**< Virtual root folder opening the history list */
+    ENTRY_TYPE_VIRTUAL_FAVORITES, /**< Virtual root folder opening the favorites list */
 } entry_type_t;
 
 /** @brief File Entry Structure */
