@@ -1720,6 +1720,39 @@ rom_err_t rom_config_setting_set_patches (path_t *path, rom_info_t *rom_info, bo
 }
 #endif
 
+rom_err_t rom_info_load_quick (path_t *path, char *game_code, char *title) {
+    FILE *f;
+    rom_header_t rom_header;
+    rom_info_t scratch_info;
+
+    if ((f = fopen(path_get(path), "rb")) == NULL) {
+        return ROM_ERR_NO_FILE;
+    }
+    setbuf(f, NULL);
+    // Only the 64 byte header is needed; skip the IPL3 read that rom_config_load performs.
+    size_t header_length = sizeof(rom_header) - IPL3_LENGTH;
+    if (fread(&rom_header, header_length, 1, f) != 1) {
+        fclose(f);
+        return ROM_ERR_LOAD_IO;
+    }
+    if (fclose(f)) {
+        return ROM_ERR_LOAD_IO;
+    }
+
+    // Endianness fix walks the full struct; keep the unread IPL3 area deterministic.
+    memset(rom_header.ipl3, 0, IPL3_LENGTH);
+    fix_rom_header_endianness(&rom_header, &scratch_info);
+
+    if (game_code) {
+        memcpy(game_code, rom_header.game_code, sizeof(rom_header.game_code));
+    }
+    if (title) {
+        memcpy(title, rom_header.title, sizeof(rom_header.title));
+    }
+
+    return ROM_OK;
+}
+
 rom_err_t rom_config_load (path_t *path, rom_info_t *rom_info) {
     FILE *f;
     rom_header_t rom_header;

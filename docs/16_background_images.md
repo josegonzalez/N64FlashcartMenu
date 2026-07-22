@@ -7,3 +7,7 @@
 First copy a `.PNG`, `.JPG`, or `.JPEG` image with a maximum size of `640x480` to anywhere on the SD card. JPEG files must be exported as baseline, non-progressive JPEGs. Then when the N64FlashcartMenu is loaded on the N64, browse to the image and then press the `A` Button to preview it on the screen. Press the `A` Button again to open up the confirmation message, which will ask if you want to set a new background image.
 <!-- Could use a sample screenshot here -->
 Press the `A` Button to confirm and set the image as your new background or press the `B` Button to cancel and return to the image display screen.
+
+### Per-folder backgrounds
+
+With the [NextUI theme](./20_nextui_theme.md) enabled, a folder can have its own full-screen background: place a `640x480` PNG named `bg.png` inside the folder's `.media` directory (e.g. `sd:/games/.media/bg.png`). It overrides the global background while browsing that folder.

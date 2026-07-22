@@ -1,0 +1,257 @@
+/**
+ * @file browser_art.c
+ * @brief Box art for the highlighted browser entry (NextUI theme)
+ * @ingroup ui_components
+ *
+ * Loads art for the currently highlighted ROM with a short debounce so fast
+ * scrolling does not thrash the single global PNG decoder. Art is looked up
+ * sidecar-first (`<dir>/.media/<rom name>.png`), falling back to the metadata
+ * scheme keyed by the ROM header game code.
+ */
+
+#include <stdlib.h>
+#include <string.h>
+
+#include "../ui_components.h"
+#include "../path.h"
+#include "../png_decoder.h"
+#include "../rom_info.h"
+#include "constants.h"
+#include "utils/fs.h"
+
+#define ART_DEBOUNCE_FRAMES  (10)
+#define ART_RETRY_FRAMES     (5)
+#define ART_RETRY_LIMIT      (6)
+#define MEDIA_DIRECTORY      ".media"
+
+typedef enum {
+    ART_IDLE,    /**< No target selected */
+    ART_PENDING, /**< Waiting for the debounce timer */
+    ART_LOADING, /**< Decode in flight */
+    ART_LOADED,  /**< Art ready to draw */
+    ART_NONE,    /**< No art exists for the target */
+} art_state_t;
+
+static art_state_t state = ART_IDLE;
+static char *target_dir = NULL;
+static char *target_name = NULL;
+static int debounce = 0;
+static int retries = 0;
+static component_boxart_t *art = NULL;
+static const char *storage_prefix_cached = NULL;
+
+static void art_free (void) {
+    if (art) {
+        ui_components_boxart_free(art);
+        art = NULL;
+    }
+}
+
+static void set_target (const char *dir, const char *name) {
+    free(target_dir);
+    free(target_name);
+    target_dir = dir ? strdup(dir) : NULL;
+    target_name = name ? strdup(name) : NULL;
+}
+
+static bool target_matches (const char *dir, const char *name) {
+    if (!target_dir || !target_name || !dir || !name) {
+        return (target_dir == NULL) && (dir == NULL) && (target_name == NULL) && (name == NULL);
+    }
+    return (strcmp(target_dir, dir) == 0) && (strcmp(target_name, name) == 0);
+}
+
+static path_t *sidecar_path (void) {
+    path_t *path = path_init(target_dir, MEDIA_DIRECTORY);
+
+    char *name = strdup(target_name);
+    char *dot = strrchr(name, '.');
+    if (dot && dot != name) {
+        *dot = '\0';
+    }
+
+    char filename[300];
+    snprintf(filename, sizeof(filename), "%s.png", name);
+    free(name);
+
+    path_push(path, filename);
+
+    return path;
+}
+
+static void start_load (void) {
+    path_t *path = sidecar_path();
+    bool sidecar_exists = file_exists(path_get(path));
+
+    if (sidecar_exists) {
+        art = ui_components_boxart_init_from_path(path_get(path), NEXTUI_ART_MAX_WIDTH, NEXTUI_ART_MAX_HEIGHT);
+        path_free(path);
+        if (art) {
+            state = ART_LOADING;
+        } else if (++retries < ART_RETRY_LIMIT) {
+            // The decoder may just be busy; retry shortly. A bad or oversized
+            // file also fails here, so give up after a few attempts.
+            state = ART_PENDING;
+            debounce = ART_RETRY_FRAMES;
+        } else {
+            state = ART_NONE;
+        }
+        return;
+    }
+    path_free(path);
+
+    // Fall back to the metadata scheme, which needs the game code from the ROM header.
+    char game_code[4];
+    char title[20];
+    path_t *rom_path = path_init(target_dir, target_name);
+    rom_err_t err = rom_info_load_quick(rom_path, game_code, title);
+    path_free(rom_path);
+
+    if (err == ROM_OK && storage_prefix_cached) {
+        art = ui_components_boxart_init(storage_prefix_cached, game_code, title, IMAGE_BOXART_FRONT);
+    }
+
+    if (art) {
+        state = ART_LOADING;
+    } else {
+        state = ART_NONE;
+    }
+}
+
+static char *bg_dir = NULL;
+static bool bg_loading = false;
+static bool bg_pending = false;
+static int bg_debounce = 0;
+
+static void bg_decoder_callback (png_err_t err, surface_t *image, void *data) {
+    bg_loading = false;
+    // A NULL image (decode error) clears the override, falling back to the
+    // global background.
+    ui_components_background_set_override(image);
+}
+
+static void bg_update (const char *dir) {
+    if (!dir) {
+        return;
+    }
+
+    if (!bg_dir || strcmp(bg_dir, dir) != 0) {
+        free(bg_dir);
+        bg_dir = strdup(dir);
+        bg_pending = true;
+        bg_debounce = 2;
+        return;
+    }
+
+    if (bg_pending && !bg_loading) {
+        if (--bg_debounce > 0) {
+            return;
+        }
+
+        path_t *path = path_init(bg_dir, MEDIA_DIRECTORY);
+        path_push(path, "bg.png");
+
+        if (file_exists(path_get(path))) {
+            png_err_t err = png_decoder_start(path_get(path), DISPLAY_WIDTH, DISPLAY_HEIGHT, bg_decoder_callback, NULL);
+            if (err == PNG_OK) {
+                bg_loading = true;
+                bg_pending = false;
+            } else {
+                bg_debounce = ART_RETRY_FRAMES;
+            }
+        } else {
+            ui_components_background_set_override(NULL);
+            bg_pending = false;
+        }
+
+        path_free(path);
+    }
+}
+
+void ui_components_browser_art_update (const char *storage_prefix, const char *dir, const char *name, bool is_rom) {
+    storage_prefix_cached = storage_prefix;
+
+#ifndef DEV_DISABLE_FOLDER_BG
+    bg_update(dir);
+#endif
+
+    if (!dir || !name || !is_rom) {
+        if (state != ART_IDLE) {
+            art_free();
+            set_target(NULL, NULL);
+            state = ART_IDLE;
+        }
+        return;
+    }
+
+    if (!target_matches(dir, name)) {
+        // Load immediately when nothing was selected before (e.g. entering a
+        // directory); debounce only while actively scrolling.
+        bool fresh = (target_name == NULL);
+        art_free();
+        set_target(dir, name);
+        state = ART_PENDING;
+        debounce = fresh ? 2 : ART_DEBOUNCE_FRAMES;
+        retries = 0;
+        return;
+    }
+
+    switch (state) {
+        case ART_PENDING:
+            if (--debounce <= 0) {
+                start_load();
+            }
+            break;
+
+        case ART_LOADING:
+            if (art && !art->loading) {
+                state = art->image ? ART_LOADED : ART_NONE;
+            }
+            break;
+
+        default:
+            break;
+    }
+}
+
+float ui_components_browser_art_width (void) {
+    if (state != ART_LOADED || !art || !art->image) {
+        return 0;
+    }
+
+    float scale_w = (float) (NEXTUI_ART_MAX_WIDTH) / art->image->width;
+    float scale_h = (float) (NEXTUI_ART_MAX_HEIGHT) / art->image->height;
+    float scale = (scale_w < scale_h) ? scale_w : scale_h;
+
+    return art->image->width * scale;
+}
+
+void ui_components_browser_art_draw (void) {
+    if (state != ART_LOADED || !art || !art->image) {
+        return;
+    }
+
+    float scale_w = (float) (NEXTUI_ART_MAX_WIDTH) / art->image->width;
+    float scale_h = (float) (NEXTUI_ART_MAX_HEIGHT) / art->image->height;
+    float scale = (scale_w < scale_h) ? scale_w : scale_h;
+
+    float draw_w = art->image->width * scale;
+    float draw_h = art->image->height * scale;
+    float x = NEXTUI_ART_X1 - draw_w;
+    float y = NEXTUI_ART_CENTER_Y - (draw_h / 2);
+
+    rdpq_mode_push();
+        rdpq_set_mode_standard();
+        rdpq_mode_filter(FILTER_BILINEAR);
+        rdpq_tex_blit(art->image, x, y, &(rdpq_blitparms_t) {
+            .scale_x = scale,
+            .scale_y = scale,
+        });
+    rdpq_mode_pop();
+}
+
+void ui_components_browser_art_reset (void) {
+    art_free();
+    set_target(NULL, NULL);
+    state = ART_IDLE;
+}

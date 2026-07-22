@@ -13,6 +13,10 @@ Press `START` in the File Browser to open the settings menu, then select `Menu s
 - Press `B` to return to the File Browser.
 - Press `R` to open Settings Options, where you can reset settings or remove the background.
 
+### Menu Theme
+
+Switches between the classic look and the [NextUI theme](./20_nextui_theme.md). This setting is `classic` by default. The related `theme_accent_color` key (RGB hex, e.g. `4A4A4A`) controls the accent color of the NextUI theme's chrome pills and can only be changed by editing `config.ini` directly.
+
 ### Show Hidden Files
 
 Shows any N64FlashcartMenu system-related and hidden files/folders. This setting is OFF by default.

@@ -12,6 +12,7 @@
 #include "../ui_components.h"
 #include "../fonts.h"
 #include "constants.h"
+#include "theme.h"
 
 /**
  * @brief Icon string for directory entries in the file list.
@@ -113,6 +114,94 @@ static int format_file_size(char *buffer, int64_t size) {
     }
 }
 
+static float nextui_right_margin = 0;
+static float nextui_top_row_right_margin = 0;
+static int nextui_window_start = 0;
+
+void ui_components_file_list_set_nextui_margins(float right_margin, float top_row_right_margin) {
+    nextui_right_margin = right_margin;
+    nextui_top_row_right_margin = top_row_right_margin;
+}
+
+/**
+ * @brief Draw the file list in the NextUI style.
+ *
+ * Rows of NEXTUI_PILL_HEIGHT with a sliding window; the selected row gets a
+ * white stadium pill with black text, others draw as plain white text.
+ *
+ * @param list Pointer to the list of file entries.
+ * @param entries Number of entries in the list.
+ * @param selected Index of the currently selected entry.
+ */
+static void nextui_file_list_draw(entry_t *list, int entries, int selected) {
+    if (entries == 0) {
+        ui_components_nextui_pill_text_draw(
+            FNT_NEXTUI_LARGE, STL_GRAY,
+            NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, NEXTUI_LIST_Y,
+            VISIBLE_AREA_WIDTH - (NEXTUI_BUTTON_PADDING * 2), NEXTUI_PILL_HEIGHT,
+            ALIGN_LEFT, "empty folder"
+        );
+        return;
+    }
+
+    if (selected < nextui_window_start) {
+        nextui_window_start = selected;
+    }
+    if (selected >= (nextui_window_start + NEXTUI_ROW_COUNT)) {
+        nextui_window_start = selected - NEXTUI_ROW_COUNT + 1;
+    }
+    if (nextui_window_start > (entries - NEXTUI_ROW_COUNT)) {
+        nextui_window_start = entries - NEXTUI_ROW_COUNT;
+    }
+    if (nextui_window_start < 0) {
+        nextui_window_start = 0;
+    }
+
+    for (int row = 0; row < NEXTUI_ROW_COUNT; row++) {
+        int entry_index = nextui_window_start + row;
+        if (entry_index >= entries) {
+            break;
+        }
+
+        entry_t *entry = &list[entry_index];
+        float y = NEXTUI_LIST_Y + (row * NEXTUI_PILL_HEIGHT);
+
+        float right_margin = nextui_right_margin;
+        if ((row == 0) && (nextui_top_row_right_margin > right_margin)) {
+            right_margin = nextui_top_row_right_margin;
+        }
+
+        float available_width = (VISIBLE_AREA_X1 - right_margin) - NEXTUI_LIST_X - (NEXTUI_BUTTON_PADDING * 2);
+        if (available_width < NEXTUI_BUTTON_PADDING) {
+            available_width = NEXTUI_BUTTON_PADDING;
+        }
+
+        if (entry_index == selected) {
+            float text_width = ui_components_nextui_text_width(FNT_NEXTUI_LARGE, entry->name);
+            bool clamped = (text_width > available_width);
+            if (clamped) {
+                text_width = available_width;
+            }
+            float pill_width = text_width + (NEXTUI_BUTTON_PADDING * 2);
+            ui_components_nextui_pill_draw(NEXTUI_LIST_X, y, pill_width, NEXTUI_PILL_HEIGHT, NEXTUI_PILL_COLOR);
+            ui_components_nextui_pill_text_draw(
+                FNT_NEXTUI_LARGE, STL_BLACK,
+                NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y,
+                clamped ? available_width : 0, NEXTUI_PILL_HEIGHT,
+                ALIGN_LEFT, entry->name
+            );
+        } else {
+            menu_font_style_t style = (entry->type == ENTRY_TYPE_OTHER) ? STL_GRAY : STL_DEFAULT;
+            ui_components_nextui_pill_text_draw(
+                FNT_NEXTUI_LARGE, style,
+                NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y,
+                available_width, NEXTUI_PILL_HEIGHT,
+                ALIGN_LEFT, entry->name
+            );
+        }
+    }
+}
+
 /**
  * @brief Draw the file list UI component.
  *
@@ -133,6 +222,11 @@ void ui_components_file_list_draw(
     const char *column_header,
     const char *empty_message
 ) {
+    if (theme_is_nextui()) {
+        nextui_file_list_draw(list, entries, selected);
+        return;
+    }
+
     int starting_position = 0;
     int header_height = column_header ? TAB_HEIGHT : 0;
     int name_x = VISIBLE_AREA_X0 + TEXT_MARGIN_HORIZONTAL;

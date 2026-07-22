@@ -62,6 +62,12 @@ void view_startup_init (menu_t *menu) {
     else {
         menu->next_mode = MENU_MODE_BROWSER;
     }
+
+#ifdef DEV_INITIAL_MODE
+    // Development aid: boot straight into a specific view so emulator-based
+    // testing without input injection can screenshot any screen.
+    menu->next_mode = DEV_INITIAL_MODE;
+#endif
 }
 
 void view_startup_display (menu_t *menu, surface_t *display) {

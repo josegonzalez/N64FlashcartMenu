@@ -23,6 +23,7 @@
 #include "png_decoder.h"
 #include "settings.h"
 #include "sound.h"
+#include "ui_components/theme.h"
 #include "usb_comm.h"
 #include "utils/fs.h"
 #include "views/views.h"
@@ -81,6 +82,7 @@ static void menu_init (boot_params_t *boot_params) {
     path_push(path, MENU_SETTINGS_FILE);
     settings_init(path_get(path));
     settings_load(&menu->settings);
+    theme_init(&menu->settings);
     path_pop(path);
 
     path_push(path, MENU_ROM_LOAD_HISTORY_FILE);
@@ -130,6 +132,10 @@ static void menu_init (boot_params_t *boot_params) {
     // path_push(path, MENU_CUSTOM_BGM_FILE);
     // bgm_init(path_get(path));
     // path_pop(path);
+
+    if (theme_is_nextui()) {
+        fonts_theme_load();
+    }
 
     path_free(path);
 

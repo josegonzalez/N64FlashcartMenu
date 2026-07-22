@@ -237,8 +237,18 @@ void ui_components_background_image_free_only(void);
 surface_t *ui_components_background_get_decode_buffer(void);
 
 /**
+ * @brief Set or clear a background override image (e.g. a per-folder bg.png).
+ *
+ * Takes ownership of the image surface. Pass NULL to clear the override and
+ * fall back to the regular background.
+ *
+ * @param image Pointer to the override image surface, or NULL.
+ */
+void ui_components_background_set_override(surface_t *image);
+
+/**
  * @brief Draw the file list component.
- * 
+ *
  * @param list List of entries.
  * @param entries Number of entries.
  * @param selected Index of the selected entry.
@@ -261,6 +271,14 @@ void ui_components_file_list_draw(
  * @brief Free file list component cached resources.
  */
 void ui_components_file_list_free(void);
+
+/**
+ * @brief Set the right margins used by the NextUI file list rows.
+ *
+ * @param right_margin Space to reserve on the right of every row (e.g. box art).
+ * @param top_row_right_margin Space to reserve on the right of the first row (e.g. status pill).
+ */
+void ui_components_file_list_set_nextui_margins(float right_margin, float top_row_right_margin);
 
 /**
  * @brief Context menu structure.
@@ -339,8 +357,18 @@ component_boxart_t *ui_components_boxart_init_mem_into(const char *filename, voi
                                                        surface_t *output_buffer);
 
 /**
+ * @brief Initialize the box art component from an explicit PNG path.
+ *
+ * @param png_path Path to the PNG file.
+ * @param max_width Maximum decoded image width.
+ * @param max_height Maximum decoded image height.
+ * @return Pointer to the initialized box art component, or NULL on failure.
+ */
+component_boxart_t *ui_components_boxart_init_from_path(char *png_path, int max_width, int max_height);
+
+/**
  * @brief Free the box art component resources.
- * 
+ *
  * @param b Pointer to the box art component.
  */
 void ui_components_boxart_free(component_boxart_t *b);
@@ -382,10 +410,124 @@ void ui_component_value_editor(const char **header_text, const char **value_text
 
 /**
  * @brief Draw the file info component.
- * 
+ *
  * @param filename Name of the file for which to show the information.
  * @param info Metadata information of the file to be displayed.
  */
 void ui_components_file_info_draw (char* filename, file_info_t *info);
+
+/**
+ * @brief Update the browser art state for the highlighted entry (NextUI theme).
+ *
+ * Call once per frame. Debounces selection changes, then loads art
+ * sidecar-first (`<dir>/.media/<name>.png`) with a fallback to the metadata
+ * scheme keyed by the ROM header game code.
+ *
+ * @param storage_prefix Storage prefix used for the metadata fallback.
+ * @param dir Current directory path.
+ * @param name Highlighted entry file name.
+ * @param is_rom Whether the highlighted entry is a ROM.
+ */
+void ui_components_browser_art_update (const char *storage_prefix, const char *dir, const char *name, bool is_rom);
+
+/**
+ * @brief Get the on-screen width of the currently loaded browser art.
+ *
+ * @return Width in pixels, or 0 when no art is shown.
+ */
+float ui_components_browser_art_width (void);
+
+/**
+ * @brief Draw the browser art right-aligned and vertically centered.
+ */
+void ui_components_browser_art_draw (void);
+
+/**
+ * @brief Reset the browser art state, aborting any in-flight decode.
+ */
+void ui_components_browser_art_reset (void);
+
+/** @brief A button glyph plus label pair shown inside a NextUI hint pill. */
+typedef struct {
+    const char *button; /**< Button name; single characters render as a circle glyph, longer names as a white mini pill */
+    const char *label;  /**< Action label drawn next to the glyph (may be NULL) */
+} ui_components_nextui_hint_t;
+
+/**
+ * @brief Free the sprites used by the NextUI theme primitives.
+ */
+void ui_components_nextui_free (void);
+
+/**
+ * @brief Draw a NextUI stadium pill (fully rounded ends).
+ *
+ * @param x Left coordinate.
+ * @param y Top coordinate.
+ * @param w Pill width (clamped to at least two end caps).
+ * @param h Pill height.
+ * @param color Fill color.
+ */
+void ui_components_nextui_pill_draw (float x, float y, float w, float h, color_t color);
+
+/**
+ * @brief Measure the width of a single line of text in the given font.
+ *
+ * @param font The font to measure with.
+ * @param text The text to measure.
+ * @return Width in pixels.
+ */
+float ui_components_nextui_text_width (menu_font_type_t font, const char *text);
+
+/**
+ * @brief Draw a single line of text vertically centered in a box.
+ *
+ * @param font The font to draw with.
+ * @param style The font style.
+ * @param x Left coordinate of the text box.
+ * @param y Top coordinate of the text box.
+ * @param w Width of the text box (text is ellipsized to fit).
+ * @param h Height of the text box.
+ * @param align Horizontal alignment within the box.
+ * @param text The text to draw.
+ */
+void ui_components_nextui_pill_text_draw (menu_font_type_t font, menu_font_style_t style, float x, float y, float w, float h, rdpq_align_t align, const char *text);
+
+/**
+ * @brief Draw a button glyph (white circle with letter, or white mini pill for longer names).
+ *
+ * @param x Left coordinate.
+ * @param y Top coordinate of the enclosing hint pill row.
+ * @param button Button name (e.g. "A", "B", "START").
+ */
+void ui_components_nextui_button_glyph_draw (float x, float y, const char *button);
+
+/**
+ * @brief Draw a group of button hints inside an accent pill at the bottom of the screen.
+ *
+ * @param align_right Whether to align the pill to the right screen edge.
+ * @param hints Array of button/label pairs.
+ * @param count Number of hints.
+ * @return Width of the drawn pill.
+ */
+float ui_components_nextui_hint_group_draw (bool align_right, const ui_components_nextui_hint_t *hints, int count);
+
+/**
+ * @brief Draw a group of button hints inside an accent pill at the top of the screen.
+ *
+ * @param align_right Whether to align the pill to the right screen edge.
+ * @param hints Array of button/label pairs.
+ * @param count Number of hints.
+ * @return Width of the drawn pill.
+ */
+float ui_components_nextui_hint_group_draw_top (bool align_right, const ui_components_nextui_hint_t *hints, int count);
+
+/**
+ * @brief Draw an accent pill with text at the top of the screen (title or status).
+ *
+ * @param align_right Whether to align the pill to the right screen edge.
+ * @param text The text to draw.
+ * @return Width of the drawn pill.
+ */
+float ui_components_nextui_title_pill_draw (bool align_right, const char *text);
 
 #endif /* UI_COMPONENTS_H__ */
