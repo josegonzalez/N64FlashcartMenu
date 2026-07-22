@@ -101,7 +101,9 @@ static void draw (menu_t *menu, surface_t *d) {
         text->contents + text->offset
     );
 
-    ui_components_list_scrollbar_draw(text->current_line, text->lines, LIST_ENTRIES);
+    if (!theme_is_nextui()) {
+        ui_components_list_scrollbar_draw(text->current_line, text->lines, LIST_ENTRIES);
+    }
 
     if (theme_is_nextui()) {
         if (text->vertical_scroll_possible) {

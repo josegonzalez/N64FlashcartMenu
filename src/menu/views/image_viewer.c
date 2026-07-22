@@ -4,6 +4,7 @@
 #include "../sound.h"
 
 #include "../png_decoder.h"
+#include "../ui_components/theme.h"
 #include "views.h"
 
 
@@ -85,6 +86,13 @@ static void draw (menu_t *menu, surface_t *d) {
             .scale_y = scale,
             .filtering = true,
         });
+
+        if (theme_is_nextui() && !show_message) {
+            ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+                { "B", "BACK" },
+                { "A", "SET BG" },
+            }, 2);
+        }
 
         if (show_message) {
             ui_components_messagebox_draw(

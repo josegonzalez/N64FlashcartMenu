@@ -15,6 +15,7 @@
 static sprite_t *pill_cap_60;
 static sprite_t *pill_cap_40;
 static sprite_t *btn_circle_40;
+static sprite_t *panel_corner_16;
 
 static void sprites_load (void) {
     if (pill_cap_60) {
@@ -23,6 +24,7 @@ static void sprites_load (void) {
     pill_cap_60 = sprite_load("rom:/pill_cap_60.sprite");
     pill_cap_40 = sprite_load("rom:/pill_cap_40.sprite");
     btn_circle_40 = sprite_load("rom:/btn_circle_40.sprite");
+    panel_corner_16 = sprite_load("rom:/panel_corner_16.sprite");
 }
 
 void ui_components_nextui_free (void) {
@@ -283,4 +285,30 @@ void ui_components_nextui_marquee_text_draw (menu_font_type_t font, menu_font_st
     rdpq_set_scissor(x, y, x + w, y + h);
     ui_components_nextui_pill_text_draw(font, style, x - marquee_offset, y, 0, h, ALIGN_LEFT, text);
     rdpq_set_scissor(0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT);
+}
+
+void ui_components_nextui_panel_draw (float x0, float y0, float x1, float y1, color_t color) {
+    sprites_load();
+
+    float r = panel_corner_16->width;
+
+    rdpq_mode_push();
+        tinted_blit_mode(color);
+        rdpq_sprite_blit(panel_corner_16, x0, y0, &(rdpq_blitparms_t) {});
+        rdpq_sprite_blit(panel_corner_16, x1 - r, y0, &(rdpq_blitparms_t) { .flip_x = true });
+        rdpq_sprite_blit(panel_corner_16, x0, y1 - r, &(rdpq_blitparms_t) { .flip_y = true });
+        rdpq_sprite_blit(panel_corner_16, x1 - r, y1 - r, &(rdpq_blitparms_t) { .flip_x = true, .flip_y = true });
+        // Fill the remaining area by stretching the corner sprite's fully
+        // opaque inner pixel, keeping every panel pixel in the same pipeline.
+        rdpq_blitparms_t fill = { .s0 = r - 1, .t0 = r - 1, .width = 1, .height = 1 };
+        fill.scale_x = (x1 - x0) - (r * 2); fill.scale_y = r;
+        if (fill.scale_x > 0) {
+            rdpq_sprite_blit(panel_corner_16, x0 + r, y0, &fill);
+            rdpq_sprite_blit(panel_corner_16, x0 + r, y1 - r, &fill);
+        }
+        fill.scale_x = (x1 - x0); fill.scale_y = (y1 - y0) - (r * 2);
+        if (fill.scale_y > 0) {
+            rdpq_sprite_blit(panel_corner_16, x0, y0 + r, &fill);
+        }
+    rdpq_mode_pop();
 }
