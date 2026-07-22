@@ -189,12 +189,25 @@ bool rom_info_get_cic_seed(rom_info_t *rom_info, uint8_t *seed);
 
 /**
  * @brief Load ROM information from a file.
- * 
+ *
  * @param path Pointer to the path structure
  * @param rom_info Pointer to the ROM information structure
  * @return rom_err_t Error code
  */
 rom_err_t rom_config_load(path_t *path, rom_info_t *rom_info);
+
+/**
+ * @brief Quickly read only the game code and title from a ROM's header.
+ *
+ * Reads just the 64 byte header (no IPL3, no database, config or metadata
+ * lookups), making it cheap enough for browser-selection use.
+ *
+ * @param path Pointer to the path structure
+ * @param game_code Output buffer for the 4 character game code (may be NULL)
+ * @param title Output buffer for the 20 character ROM title (may be NULL)
+ * @return rom_err_t Error code
+ */
+rom_err_t rom_info_load_quick(path_t *path, char *game_code, char *title);
 
 /**
  * @brief Get the CIC type for the ROM.

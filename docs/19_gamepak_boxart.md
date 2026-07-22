@@ -2,6 +2,9 @@
 To use commercial N64 game art images and ROM metadata, place your files within the `sd:/menu/metadata/` folder.
 
 > [!TIP]
+> The [NextUI theme](./20_nextui_theme.md) can additionally load box art from a `.media` folder next to your ROMs (`<rom folder>/.media/<rom name>.png`), matching the layout produced by NextUI artwork scrapers. Sidecar art is checked first; the metadata scheme below is used as the fallback.
+
+> [!TIP]
 > As a starting point, here is a link to the latest, supported menu metadata: [Metadata link](https://github.com/n64-tools/n64-flashcart-menu-metadata/releases), just extract the zip to the `sd:/menu/` folder.
 
 > [!WARNING]

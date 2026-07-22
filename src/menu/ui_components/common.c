@@ -9,6 +9,7 @@
 #include "../ui_components.h"
 #include "../fonts.h"
 #include "constants.h"
+#include "theme.h"
 
 /**
  * @brief Draw a box with the specified color.
@@ -61,6 +62,10 @@ void ui_components_border_draw (int x0, int y0, int x1, int y1) {
  * @brief Draw the layout with tabs.
  */
 void ui_components_layout_draw_tabbed (void) {
+    if (theme_is_nextui()) {
+        return;
+    }
+
     ui_components_border_draw(
         VISIBLE_AREA_X0,
         VISIBLE_AREA_Y0 + TAB_HEIGHT + BORDER_THICKNESS,
@@ -81,6 +86,10 @@ void ui_components_layout_draw_tabbed (void) {
  * @brief Draw the layout.
  */
 void ui_components_layout_draw (void) {
+    if (theme_is_nextui()) {
+        return;
+    }
+
     ui_components_border_draw(
         VISIBLE_AREA_X0,
         VISIBLE_AREA_Y0,
@@ -205,6 +214,12 @@ void ui_components_dialog_draw (int width, int height) {
     int y0 = DISPLAY_CENTER_Y - (height / 2);
     int x1 = DISPLAY_CENTER_X + (width / 2);
     int y1 = DISPLAY_CENTER_Y + (height / 2);
+
+    if (theme_is_nextui()) {
+        // Borderless dark panel in the NextUI theme.
+        ui_components_box_draw(x0, y0, x1, y1, RGBA32(0x2A, 0x2A, 0x2A, 0xFF));
+        return;
+    }
 
     ui_components_border_draw(x0, y0, x1, y1);
     ui_components_box_draw(x0, y0, x1, y1, DIALOG_BG_COLOR);

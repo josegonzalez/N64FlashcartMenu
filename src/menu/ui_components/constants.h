@@ -362,4 +362,49 @@
  */
 #define TAB_ACTIVE_BACKGROUND_COLOR     RGBA32(0x6F, 0x6F, 0x6F, 0xFF)
 
+/**
+ * @name NextUI theme metrics
+ * @brief 2x scale of NextUI's 320x240 reference grid, anchored inside the
+ *        overscan-safe area (the overscan margin doubles as screen padding).
+ * @{
+ */
+
+/** @brief Height of a list row and of chrome pills (pixels). */
+#define NEXTUI_PILL_HEIGHT              (60)
+/** @brief Diameter of a button glyph circle (pixels). */
+#define NEXTUI_BUTTON_SIZE              (40)
+/** @brief Small gap unit between pill contents (pixels). */
+#define NEXTUI_BUTTON_MARGIN            (10)
+/** @brief Horizontal text inset inside pills (pixels). */
+#define NEXTUI_BUTTON_PADDING           (24)
+/** @brief Number of visible list rows. */
+#define NEXTUI_ROW_COUNT                (6)
+/** @brief Y coordinate of the first list row. */
+#define NEXTUI_LIST_Y                   (VISIBLE_AREA_Y0)
+/** @brief X coordinate of the list rows. */
+#define NEXTUI_LIST_X                   (VISIBLE_AREA_X0)
+/** @brief Y coordinate of the bottom hint pills. */
+#define NEXTUI_HINT_Y                   (VISIBLE_AREA_Y1 - NEXTUI_PILL_HEIGHT)
+/** @brief Height of a settings list row (pixels). */
+#define NEXTUI_SETTINGS_ROW_HEIGHT      (40)
+/** @brief Maximum width of browser box art (45% of screen width). */
+#define NEXTUI_ART_MAX_WIDTH            (288)
+/** @brief Maximum height of browser box art (60% of screen height). */
+#define NEXTUI_ART_MAX_HEIGHT           (288)
+/** @brief Right edge for browser box art. */
+#define NEXTUI_ART_X1                   (VISIBLE_AREA_X1)
+/** @brief Vertical center for browser box art. */
+#define NEXTUI_ART_CENTER_Y             (DISPLAY_CENTER_Y)
+
+/** @brief Selection pill fill color. */
+#define NEXTUI_PILL_COLOR               RGBA32(0xFF, 0xFF, 0xFF, 0xFF)
+/** @brief Unselected list text color. */
+#define NEXTUI_LIST_TEXT_COLOR          RGBA32(0xFF, 0xFF, 0xFF, 0xFF)
+/** @brief Button glyph letter color (near-black on the white circle). */
+#define NEXTUI_GLYPH_TEXT_COLOR         RGBA32(0x1E, 0x23, 0x29, 0xFF)
+/** @brief Lighter background dim overlay used by the NextUI theme. */
+#define NEXTUI_BACKGROUND_OVERLAY_COLOR RGBA32(0x00, 0x00, 0x00, 0x60)
+
+/** @} */
+
 #endif /* COMPONENTS_CONSTANTS_H__ */

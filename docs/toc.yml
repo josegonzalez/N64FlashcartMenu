@@ -20,6 +20,8 @@
   href: 18_emulators.md
 - name: Game Art and ROM metadata
   href: 19_gamepak_boxart.md
+- name: NextUI Theme
+  href: 20_nextui_theme.md
 - name: Autoloading N64 ROMs
   href: 22_autoload_roms.md
 - name: Sounds

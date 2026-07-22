@@ -9,6 +9,8 @@
 #include "../cart_load.h"
 #include "../fonts.h"
 #include "../zip_entry_count.h"
+#include "../ui_components/constants.h"
+#include "../ui_components/theme.h"
 #include "utils/fs.h"
 #include "views.h"
 #include "../sound.h"
@@ -63,6 +65,7 @@ static const struct substr hidden_basenames[] = {
 
 static const struct substr hidden_prefixes[] = {
     substr("._"), // macOS "AppleDouble" metadata files
+    substr("."),  // dot files/directories (e.g. .media art folders)
 };
 #define HIDDEN_PREFIXES_COUNT (sizeof(hidden_prefixes) / sizeof(hidden_prefixes[0]))
 
@@ -571,24 +574,46 @@ static void process (menu_t *menu) {
 
     if (menu->browser.entries > 1) {
         if (menu->actions.go_up) {
-            menu->browser.selected -= scroll_speed;
-            if (menu->settings.wrap_file_list_scrolling) {
-                // Wrap around to end if we go past the beginning
-                menu->browser.selected = (menu->browser.selected % menu->browser.entries + menu->browser.entries) % menu->browser.entries;
+            if (theme_is_nextui() && !menu->actions.go_fast && menu->browser.selected == 0) {
+                menu->browser.selected = menu->browser.entries - 1;
             } else {
-                // Clamp to beginning
-                if (menu->browser.selected < 0) {
-                    menu->browser.selected = 0;
+                menu->browser.selected -= scroll_speed;
+                if (menu->settings.wrap_file_list_scrolling) {
+                    // Wrap around to end if we go past the beginning
+                    menu->browser.selected = (menu->browser.selected % menu->browser.entries + menu->browser.entries) % menu->browser.entries;
+                } else {
+                    // Clamp to beginning
+                    if (menu->browser.selected < 0) {
+                        menu->browser.selected = 0;
+                    }
                 }
             }
             sound_play_effect(SFX_CURSOR);
         } else if (menu->actions.go_down) {
-            menu->browser.selected += scroll_speed;
-            if (menu->settings.wrap_file_list_scrolling) {
-                // Wrap around to beginning if we go past the end
-                menu->browser.selected = menu->browser.selected % menu->browser.entries;
+            if (theme_is_nextui() && !menu->actions.go_fast && menu->browser.selected == (menu->browser.entries - 1)) {
+                menu->browser.selected = 0;
             } else {
-                // Clamp to end
+                menu->browser.selected += scroll_speed;
+                if (menu->settings.wrap_file_list_scrolling) {
+                    // Wrap around to beginning if we go past the end
+                    menu->browser.selected = menu->browser.selected % menu->browser.entries;
+                } else {
+                    // Clamp to end
+                    if (menu->browser.selected >= menu->browser.entries) {
+                        menu->browser.selected = menu->browser.entries - 1;
+                    }
+                }
+            }
+            sound_play_effect(SFX_CURSOR);
+        } else if (theme_is_nextui() && !menu->actions.go_fast && (menu->actions.go_left || menu->actions.go_right)) {
+            // D-pad left/right pages the list under the NextUI theme; tabs move to C-left/C-right.
+            if (menu->actions.go_left) {
+                menu->browser.selected -= NEXTUI_ROW_COUNT;
+                if (menu->browser.selected < 0) {
+                    menu->browser.selected = 0;
+                }
+            } else {
+                menu->browser.selected += NEXTUI_ROW_COUNT;
                 if (menu->browser.selected >= menu->browser.entries) {
                     menu->browser.selected = menu->browser.entries - 1;
                 }
@@ -675,18 +700,95 @@ static void process (menu_t *menu) {
         ui_components_context_menu_show(menu->browser.archive ? &archive_context_menu : &entry_context_menu);
         sound_play_effect(SFX_SETTING);
     } else if (menu->actions.settings) {
-        ui_components_context_menu_show(&settings_context_menu);
+        if (theme_is_nextui()) {
+            menu->next_mode = MENU_MODE_SETTINGS_EDITOR;
+        } else {
+            ui_components_context_menu_show(&settings_context_menu);
+        }
         sound_play_effect(SFX_SETTING);
-    } else if (menu->actions.go_right) {
+    } else if (menu->actions.go_right && (!theme_is_nextui() || menu->actions.go_fast)) {
         menu->next_mode = MENU_MODE_HISTORY;
         sound_play_effect(SFX_CURSOR);
-    } else if (menu->actions.go_left) {
+    } else if (menu->actions.go_left && (!theme_is_nextui() || menu->actions.go_fast)) {
         menu->next_mode = MENU_MODE_FAVORITE;
         sound_play_effect(SFX_CURSOR);
     }
+
+    if (theme_is_nextui()) {
+        ui_components_browser_art_update(
+            menu->storage_prefix,
+            path_get(menu->browser.directory),
+            menu->browser.entry ? menu->browser.entry->name : NULL,
+            menu->browser.entry && ((menu->browser.entry->type == ENTRY_TYPE_ROM) || (menu->browser.entry->type == ENTRY_TYPE_DISK))
+        );
+
+        if (menu->next_mode != MENU_MODE_BROWSER) {
+            ui_components_browser_art_reset();
+        }
+    }
+}
+
+static void draw_nextui (menu_t *menu, surface_t *d) {
+    rdpq_attach(d, NULL);
+
+    ui_components_background_draw();
+
+    ui_components_browser_art_draw();
+
+    float options_width = ui_components_nextui_hint_group_draw_top(true, (ui_components_nextui_hint_t []) {
+        { "R", "OPTIONS" },
+    }, 1);
+
+    float art_width = ui_components_browser_art_width();
+    ui_components_file_list_set_nextui_margins(
+        (art_width > 0) ? (art_width + (NEXTUI_BUTTON_MARGIN * 2)) : 0,
+        options_width + NEXTUI_BUTTON_MARGIN
+    );
+
+    ui_components_file_list_draw(menu->browser.list, menu->browser.entries, menu->browser.selected);
+
+    ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
+        { "START", "SETTINGS" },
+    }, 1);
+
+    const char *action = NULL;
+    if (menu->browser.entry) {
+        switch (menu->browser.entry->type) {
+            case ENTRY_TYPE_DIR: action = "OPEN"; break;
+            case ENTRY_TYPE_ROM: action = "PLAY"; break;
+            case ENTRY_TYPE_DISK: action = "PLAY"; break;
+            case ENTRY_TYPE_IMAGE: action = "SHOW"; break;
+            case ENTRY_TYPE_TEXT: action = "VIEW"; break;
+            case ENTRY_TYPE_MUSIC: action = "PLAY"; break;
+            case ENTRY_TYPE_ARCHIVE: action = "OPEN"; break;
+            default: action = "INFO"; break;
+        }
+    }
+
+    if (action && menu->browser.entries > 0) {
+        ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+            { "B", "BACK" },
+            { "A", action },
+        }, 2);
+    } else {
+        ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+            { "B", "BACK" },
+        }, 1);
+    }
+
+    ui_components_context_menu_draw(menu->browser.archive ? &archive_context_menu : &entry_context_menu);
+
+    ui_components_context_menu_draw(&settings_context_menu);
+
+    rdpq_detach_show();
 }
 
 static void draw (menu_t *menu, surface_t *d) {
+    if (theme_is_nextui()) {
+        draw_nextui(menu, d);
+        return;
+    }
+
     rdpq_attach(d, NULL);
 
     ui_components_background_draw();

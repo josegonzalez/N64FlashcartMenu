@@ -10,6 +10,9 @@
 #include "png_decoder.h"
 #include "utils/fs.h"
 
+/** @brief Rows decoded per poll; one row per frame makes large images take many seconds. */
+#define PNG_ROWS_PER_POLL (48)
+
 /** @brief PNG File Information Structure. */
 typedef struct {
     FILE *f; /**< File pointer */
@@ -213,51 +216,55 @@ float png_decoder_get_progress (void) {
  * @brief Poll the PNG decoder to process the next row.
  */
 void png_decoder_poll (void) {
-    if (!decoder) {
-        return;
-    }
+    for (int row = 0; row < PNG_ROWS_PER_POLL; row++) {
+        if (!decoder) {
+            return;
+        }
 
-    enum spng_errno err;
-    struct spng_row_info row_info;
+        enum spng_errno err;
+        struct spng_row_info row_info;
 
-    if ((err = spng_get_row_info(decoder->ctx, &row_info)) != SPNG_OK) {
-        png_callback_t *callback = decoder->callback;
-        void *callback_data = decoder->callback_data;
-        png_decoder_deinit(true);
-        callback(PNG_ERR_BAD_FILE, NULL, callback_data);
-        return;
-    }
+        if ((err = spng_get_row_info(decoder->ctx, &row_info)) != SPNG_OK) {
+            png_callback_t *callback = decoder->callback;
+            void *callback_data = decoder->callback_data;
+            png_decoder_deinit(true);
+            callback(PNG_ERR_BAD_FILE, NULL, callback_data);
+            return;
+        }
 
-    err = spng_decode_row(decoder->ctx, decoder->row_buffer, decoder->ihdr.width * 3);
+        err = spng_decode_row(decoder->ctx, decoder->row_buffer, decoder->ihdr.width * 3);
 
-    if (err == SPNG_OK || err == SPNG_EOI) {
-        decoder->decoded_rows += 1;
+        if (err == SPNG_OK || err == SPNG_EOI) {
+            decoder->decoded_rows += 1;
 
-        int src_w = decoder->ihdr.width;
-        int src_h = decoder->ihdr.height;
-        int dst_y = (row_info.row_num * decoder->dst_h) / src_h;
+            int src_w = decoder->ihdr.width;
+            int src_h = decoder->ihdr.height;
+            int dst_y = (row_info.row_num * decoder->dst_h) / src_h;
 
-        if (dst_y < decoder->dst_h) {
-            uint16_t *dst_row = (uint16_t *)((uint8_t *)decoder->image->buffer
-                                             + dst_y * decoder->image->stride);
-            for (int dx = 0; dx < decoder->dst_w; dx++) {
-                int sx = (dx * src_w) / decoder->dst_w;
-                uint8_t *p = decoder->row_buffer + sx * 3;
-                uint8_t r = p[0] >> 3;
-                uint8_t g = p[1] >> 3;
-                uint8_t b = p[2] >> 3;
-                dst_row[dx] = (r << 11) | (g << 6) | (b << 1) | 1;
+            if (dst_y < decoder->dst_h) {
+                uint16_t *dst_row = (uint16_t *)((uint8_t *)decoder->image->buffer
+                                                 + dst_y * decoder->image->stride);
+                for (int dx = 0; dx < decoder->dst_w; dx++) {
+                    int sx = (dx * src_w) / decoder->dst_w;
+                    uint8_t *p = decoder->row_buffer + sx * 3;
+                    uint8_t r = p[0] >> 3;
+                    uint8_t g = p[1] >> 3;
+                    uint8_t b = p[2] >> 3;
+                    dst_row[dx] = (r << 11) | (g << 6) | (b << 1) | 1;
+                }
             }
         }
-    }
 
-    if (err == SPNG_EOI) {
-        decoder->callback(PNG_OK, decoder->image, decoder->callback_data);
-        png_decoder_deinit(false);
-    } else if (err != SPNG_OK) {
-        png_callback_t *callback = decoder->callback;
-        void *callback_data = decoder->callback_data;
-        png_decoder_deinit(true);
-        callback(PNG_ERR_BAD_FILE, NULL, callback_data);
+        if (err == SPNG_EOI) {
+            decoder->callback(PNG_OK, decoder->image, decoder->callback_data);
+            png_decoder_deinit(false);
+            return;
+        } else if (err != SPNG_OK) {
+            png_callback_t *callback = decoder->callback;
+            void *callback_data = decoder->callback_data;
+            png_decoder_deinit(true);
+            callback(PNG_ERR_BAD_FILE, NULL, callback_data);
+            return;
+        }
     }
 }

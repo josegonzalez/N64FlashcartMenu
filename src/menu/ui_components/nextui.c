@@ -1,0 +1,188 @@
+/**
+ * @file nextui.c
+ * @brief NextUI theme drawing primitives (stadium pills, button glyphs, hint groups)
+ * @ingroup ui_components
+ */
+
+#include <string.h>
+
+#include "../ui_components.h"
+#include "../fonts.h"
+#include "constants.h"
+#include "theme.h"
+
+static sprite_t *pill_cap_60;
+static sprite_t *pill_cap_40;
+static sprite_t *btn_circle_40;
+
+static void sprites_load (void) {
+    if (pill_cap_60) {
+        return;
+    }
+    pill_cap_60 = sprite_load("rom:/pill_cap_60.sprite");
+    pill_cap_40 = sprite_load("rom:/pill_cap_40.sprite");
+    btn_circle_40 = sprite_load("rom:/btn_circle_40.sprite");
+}
+
+void ui_components_nextui_free (void) {
+    if (!pill_cap_60) {
+        return;
+    }
+    sprite_free(pill_cap_60);
+    sprite_free(pill_cap_40);
+    sprite_free(btn_circle_40);
+    pill_cap_60 = NULL;
+    pill_cap_40 = NULL;
+    btn_circle_40 = NULL;
+}
+
+static void tinted_blit_mode (color_t color) {
+    rdpq_set_mode_standard();
+    // Output the prim color directly and take only alpha from the texture:
+    // multiplying TEX*PRIM loses a quantization step, which makes the pill
+    // caps visibly darker than the flat-filled body.
+    rdpq_mode_combiner(RDPQ_COMBINER1((ZERO, ZERO, ZERO, PRIM), (TEX0, ZERO, PRIM, ZERO)));
+    rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
+    rdpq_set_prim_color(color);
+}
+
+void ui_components_nextui_pill_draw (float x, float y, float w, float h, color_t color) {
+    sprites_load();
+
+    sprite_t *cap = (h >= (NEXTUI_PILL_HEIGHT + NEXTUI_SETTINGS_ROW_HEIGHT) / 2) ? pill_cap_60 : pill_cap_40;
+    float cap_w = cap->width;
+    float cap_h = cap->height;
+    float scale = h / cap_h;
+    float cap_draw_w = cap_w * scale;
+
+    if (w < (cap_draw_w * 2)) {
+        w = cap_draw_w * 2;
+    }
+
+    rdpq_mode_push();
+        tinted_blit_mode(color);
+        rdpq_sprite_blit(cap, x, y, &(rdpq_blitparms_t) { .scale_x = scale, .scale_y = scale });
+        rdpq_sprite_blit(cap, x + w - cap_draw_w, y, &(rdpq_blitparms_t) { .flip_x = true, .scale_x = scale, .scale_y = scale });
+        if (w > (cap_draw_w * 2)) {
+            // Stretch the innermost (fully opaque) cap column across the
+            // center so the body goes through the exact same texture and
+            // blend pipeline as the caps; a flat fill rounds the color
+            // differently and makes the caps look translucent by contrast.
+            rdpq_sprite_blit(cap, x + cap_draw_w, y, &(rdpq_blitparms_t) {
+                .s0 = cap_w - 1,
+                .width = 1,
+                .scale_x = w - (cap_draw_w * 2),
+                .scale_y = scale,
+            });
+        }
+    rdpq_mode_pop();
+}
+
+float ui_components_nextui_text_width (menu_font_type_t font, const char *text) {
+    if (!text || !text[0]) {
+        return 0;
+    }
+
+    int nbytes = strlen(text);
+    rdpq_paragraph_t *paragraph = rdpq_paragraph_build(&(rdpq_textparms_t) {
+        .wrap = WRAP_NONE,
+    }, font, text, &nbytes);
+
+    float width = paragraph->bbox.x1 - paragraph->bbox.x0;
+    rdpq_paragraph_free(paragraph);
+
+    return width;
+}
+
+void ui_components_nextui_pill_text_draw (menu_font_type_t font, menu_font_style_t style, float x, float y, float w, float h, rdpq_align_t align, const char *text) {
+    // A width of 0 disables horizontal bounding: the caller already sized the
+    // box to the text, so no truncation should happen.
+    rdpq_text_print(&(rdpq_textparms_t) {
+        .style_id = style,
+        .width = w,
+        .height = h,
+        .align = align,
+        .valign = VALIGN_CENTER,
+        .wrap = (w > 0) ? WRAP_ELLIPSES : WRAP_NONE,
+    }, font, x, y, text);
+}
+
+void ui_components_nextui_button_glyph_draw (float x, float y, const char *button) {
+    sprites_load();
+
+    if (strlen(button) > 1) {
+        float text_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, button);
+        float pill_w = text_w + (NEXTUI_BUTTON_PADDING * 2);
+        float pill_y = y + ((NEXTUI_PILL_HEIGHT - NEXTUI_BUTTON_SIZE) / 2);
+        ui_components_nextui_pill_draw(x, pill_y, pill_w, NEXTUI_BUTTON_SIZE, NEXTUI_PILL_COLOR);
+        ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_BLACK, x, pill_y, pill_w, NEXTUI_BUTTON_SIZE, ALIGN_CENTER, button);
+        return;
+    }
+
+    float circle_y = y + ((NEXTUI_PILL_HEIGHT - NEXTUI_BUTTON_SIZE) / 2);
+
+    rdpq_mode_push();
+        tinted_blit_mode(NEXTUI_PILL_COLOR);
+        rdpq_sprite_blit(btn_circle_40, x, circle_y, &(rdpq_blitparms_t) {});
+    rdpq_mode_pop();
+
+    ui_components_nextui_pill_text_draw(FNT_NEXTUI_MEDIUM, STL_BLACK, x, circle_y, NEXTUI_BUTTON_SIZE, NEXTUI_BUTTON_SIZE, ALIGN_CENTER, button);
+}
+
+static float button_glyph_width (const char *button) {
+    if (strlen(button) > 1) {
+        return ui_components_nextui_text_width(FNT_NEXTUI_SMALL, button) + (NEXTUI_BUTTON_PADDING * 2);
+    }
+    return NEXTUI_BUTTON_SIZE;
+}
+
+static float hint_group_draw_at (bool align_right, float y, const ui_components_nextui_hint_t *hints, int count) {
+    float width = NEXTUI_BUTTON_MARGIN;
+    for (int i = 0; i < count; i++) {
+        width += button_glyph_width(hints[i].button);
+        if (hints[i].label && hints[i].label[0]) {
+            width += NEXTUI_BUTTON_MARGIN;
+            width += ui_components_nextui_text_width(FNT_NEXTUI_MEDIUM, hints[i].label);
+        }
+        width += (i == (count - 1)) ? NEXTUI_BUTTON_PADDING : (NEXTUI_BUTTON_MARGIN * 2);
+    }
+
+    float x = align_right ? (VISIBLE_AREA_X1 - width) : NEXTUI_LIST_X;
+
+    ui_components_nextui_pill_draw(x, y, width, NEXTUI_PILL_HEIGHT, theme_accent_color());
+
+    float cursor = x + NEXTUI_BUTTON_MARGIN;
+    for (int i = 0; i < count; i++) {
+        ui_components_nextui_button_glyph_draw(cursor, y, hints[i].button);
+        cursor += button_glyph_width(hints[i].button);
+        if (hints[i].label && hints[i].label[0]) {
+            cursor += NEXTUI_BUTTON_MARGIN;
+            float label_w = ui_components_nextui_text_width(FNT_NEXTUI_MEDIUM, hints[i].label);
+            ui_components_nextui_pill_text_draw(FNT_NEXTUI_MEDIUM, STL_DEFAULT, cursor, y, 0, NEXTUI_PILL_HEIGHT, ALIGN_LEFT, hints[i].label);
+            cursor += label_w;
+        }
+        cursor += (NEXTUI_BUTTON_MARGIN * 2);
+    }
+
+    return width;
+}
+
+float ui_components_nextui_hint_group_draw (bool align_right, const ui_components_nextui_hint_t *hints, int count) {
+    return hint_group_draw_at(align_right, NEXTUI_HINT_Y, hints, count);
+}
+
+float ui_components_nextui_hint_group_draw_top (bool align_right, const ui_components_nextui_hint_t *hints, int count) {
+    return hint_group_draw_at(align_right, VISIBLE_AREA_Y0, hints, count);
+}
+
+float ui_components_nextui_title_pill_draw (bool align_right, const char *text) {
+    float text_w = ui_components_nextui_text_width(FNT_NEXTUI_MEDIUM, text);
+    float width = text_w + (NEXTUI_BUTTON_PADDING * 2);
+    float x = align_right ? (VISIBLE_AREA_X1 - width) : NEXTUI_LIST_X;
+    float y = VISIBLE_AREA_Y0;
+
+    ui_components_nextui_pill_draw(x, y, width, NEXTUI_PILL_HEIGHT, theme_accent_color());
+    ui_components_nextui_pill_text_draw(FNT_NEXTUI_MEDIUM, STL_DEFAULT, x + NEXTUI_BUTTON_PADDING, y, 0, NEXTUI_PILL_HEIGHT, ALIGN_LEFT, text);
+
+    return width;
+}
