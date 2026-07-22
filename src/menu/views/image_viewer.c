@@ -2,6 +2,7 @@
 #include "../sound.h"
 
 #include "../png_decoder.h"
+#include "../ui_components/theme.h"
 #include "views.h"
 
 
@@ -71,6 +72,13 @@ static void draw (menu_t *menu, surface_t *d) {
             rdpq_set_mode_copy(false);
             rdpq_tex_blit(image, x, y, NULL);
         rdpq_mode_pop();
+
+        if (theme_is_nextui() && !show_message) {
+            ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+                { "B", "BACK" },
+                { "A", "SET BG" },
+            }, 2);
+        }
 
         if (show_message) {
             ui_components_messagebox_draw(
