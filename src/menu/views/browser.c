@@ -332,6 +332,31 @@ static bool load_archive (menu_t *menu) {
     return false;
 }
 
+static bool bookkeeping_list_has_items (bookkeeping_item_t *items, int count) {
+    for (int i = 0; i < count; i++) {
+        if ((items[i].bookkeeping_type != BOOKKEEPING_TYPE_EMPTY) && path_has_value(items[i].primary_path)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void browser_insert_virtual_entry (menu_t *menu, const char *name, entry_type_t type) {
+    menu->browser.list = realloc(menu->browser.list, (menu->browser.entries + 1) * sizeof(entry_t));
+    memmove(&menu->browser.list[1], &menu->browser.list[0], menu->browser.entries * sizeof(entry_t));
+
+    entry_t *entry = &menu->browser.list[0];
+    entry->name = strdup(name);
+    entry->display_name = NULL;
+    entry->type = type;
+    entry->size = 0;
+    entry->index = 0;
+
+    menu->browser.entries++;
+    menu->browser.selected = 0;
+    menu->browser.entry = &menu->browser.list[0];
+}
+
 static bool load_directory (menu_t *menu) {
     int result;
     dir_t info;
@@ -453,6 +478,18 @@ static bool load_directory (menu_t *menu) {
     qsort(menu->browser.list, menu->browser.entries, sizeof(entry_t), compare_entry);
 
     assign_display_names(menu->browser.list, menu->browser.entries);
+
+    // The NextUI theme surfaces History and Favorites as virtual folders at
+    // the root of the browser (mirroring NextUI's Recently Played), shown
+    // only when they have content.
+    if (theme_is_nextui() && path_is_root(menu->browser.directory)) {
+        if (bookkeeping_list_has_items(menu->bookkeeping.favorite_items, FAVORITES_COUNT)) {
+            browser_insert_virtual_entry(menu, "Favorites", ENTRY_TYPE_VIRTUAL_FAVORITES);
+        }
+        if (bookkeeping_list_has_items(menu->bookkeeping.history_items, HISTORY_COUNT)) {
+            browser_insert_virtual_entry(menu, "History", ENTRY_TYPE_VIRTUAL_HISTORY);
+        }
+    }
 
     return false;
 }
@@ -652,8 +689,9 @@ static void process (menu_t *menu) {
                 }
             }
             sound_play_effect(SFX_CURSOR);
-        } else if (theme_is_nextui() && !menu->actions.go_fast && (menu->actions.go_left || menu->actions.go_right)) {
-            // D-pad left/right pages the list under the NextUI theme; tabs move to C-left/C-right.
+        } else if (theme_is_nextui() && (menu->actions.go_left || menu->actions.go_right)) {
+            // Left/right pages the list under the NextUI theme, matching
+            // NextUI; History and Favorites are virtual folders, not tabs.
             if (menu->actions.go_left) {
                 menu->browser.selected -= NEXTUI_ROW_COUNT;
                 if (menu->browser.selected < 0) {
@@ -715,6 +753,12 @@ static void process (menu_t *menu) {
             case ENTRY_TYPE_ROM:
                 menu->next_mode = MENU_MODE_LOAD_ROM;
                 break;
+            case ENTRY_TYPE_VIRTUAL_HISTORY:
+                menu->next_mode = MENU_MODE_HISTORY;
+                break;
+            case ENTRY_TYPE_VIRTUAL_FAVORITES:
+                menu->next_mode = MENU_MODE_FAVORITE;
+                break;
             case ENTRY_TYPE_ROM_CHEAT:
                 menu->next_mode = MENU_MODE_FILE_INFO; // FIXME: Implement MENU_MODE_LOAD_ROM_CHEAT.
                 break;
@@ -755,10 +799,10 @@ static void process (menu_t *menu) {
             ui_components_context_menu_show(&settings_context_menu);
         }
         sound_play_effect(SFX_SETTING);
-    } else if (menu->actions.go_right && (!theme_is_nextui() || menu->actions.go_fast)) {
+    } else if (menu->actions.go_right && !theme_is_nextui()) {
         menu->next_mode = MENU_MODE_HISTORY;
         sound_play_effect(SFX_CURSOR);
-    } else if (menu->actions.go_left && (!theme_is_nextui() || menu->actions.go_fast)) {
+    } else if (menu->actions.go_left && !theme_is_nextui()) {
         menu->next_mode = MENU_MODE_FAVORITE;
         sound_play_effect(SFX_CURSOR);
     }
@@ -768,7 +812,11 @@ static void process (menu_t *menu) {
             menu->storage_prefix,
             path_get(menu->browser.directory),
             menu->browser.entry ? menu->browser.entry->name : NULL,
-            menu->browser.entry ? menu->browser.entry->type : ENTRY_TYPE_OTHER
+            menu->browser.entry
+                ? (((menu->browser.entry->type == ENTRY_TYPE_VIRTUAL_HISTORY) || (menu->browser.entry->type == ENTRY_TYPE_VIRTUAL_FAVORITES))
+                    ? ENTRY_TYPE_DIR
+                    : menu->browser.entry->type)
+                : ENTRY_TYPE_OTHER
         );
 
         if (menu->next_mode != MENU_MODE_BROWSER) {
@@ -810,6 +858,8 @@ static void draw_nextui (menu_t *menu, surface_t *d) {
             case ENTRY_TYPE_TEXT: action = "VIEW"; break;
             case ENTRY_TYPE_MUSIC: action = "PLAY"; break;
             case ENTRY_TYPE_ARCHIVE: action = "OPEN"; break;
+            case ENTRY_TYPE_VIRTUAL_HISTORY: action = "OPEN"; break;
+            case ENTRY_TYPE_VIRTUAL_FAVORITES: action = "OPEN"; break;
             default: action = "INFO"; break;
         }
     }

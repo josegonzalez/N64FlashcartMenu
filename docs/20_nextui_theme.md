@@ -90,8 +90,9 @@ Files and folders can also be ordered manually with NextUI's `N) ` prefix conven
 The NextUI theme also adopts NextUI's navigation feel:
 
 - `Up`/`Down` move the selection and **wrap** at the top and bottom of the list.
-- `Left`/`Right` jump a page at a time.
-- `C-Left`/`C-Right` switch between the Files, History and Favorites tabs.
+- `Left`/`Right` (D-pad or C buttons) jump a page at a time, as in NextUI.
 - `C-Up`/`C-Down` fast-scroll, `A` opens or plays, `B` goes back, `R` opens the file options menu, `Start` opens Settings.
+
+Instead of tabs, **History** and **Favorites** appear as virtual folders at the root of the SD card whenever they have content, mirroring NextUI's Recently Played folder. They can be given art like any other folder (`sd:/.media/History.png`).
 
 The classic theme keeps its original controls.
