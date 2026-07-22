@@ -993,13 +993,15 @@ static void draw (menu_t *menu, surface_t *d) {
             float image_hint_width = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, image_hint);
             ui_components_nextui_pill_text_draw(
                 FNT_NEXTUI_SMALL, STL_GRAY,
-                VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING - image_hint_width, NEXTUI_HINT_Y - 34, 0, 30,
+                DISPLAY_CENTER_X - (image_hint_width / 2), NEXTUI_HINT_Y - 34, 0, 30,
                 ALIGN_LEFT, image_hint
             );
-            ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
+            ui_components_nextui_hint_group_draw_top(true, (ui_components_nextui_hint_t []) {
                 { "START", "INFO" },
+            }, 1);
+            ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
                 { "R", "OPTIONS" },
-            }, 2);
+            }, 1);
             ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
                 { "B", "BACK" },
                 { "A", "PLAY" },
@@ -1038,7 +1040,9 @@ static void draw (menu_t *menu, surface_t *d) {
                     rdpq_mode_push();
                         rdpq_set_mode_standard();
                         rdpq_mode_filter(FILTER_BILINEAR);
-                        rdpq_tex_blit(boxart->image, NEXTUI_ART_X1 - draw_w, NEXTUI_ART_CENTER_Y - (draw_h / 2), &(rdpq_blitparms_t) {
+                        // Top-align the art with the content rows below the title pill.
+                    (void) (draw_h);
+                    rdpq_tex_blit(boxart->image, NEXTUI_ART_X1 - draw_w, VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + (NEXTUI_BUTTON_MARGIN * 2), &(rdpq_blitparms_t) {
                             .scale_x = scale,
                             .scale_y = scale,
                         });
