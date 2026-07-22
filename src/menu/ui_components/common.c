@@ -269,7 +269,7 @@ void ui_components_messagebox_draw (char *fmt, ...) {
         .valign = VALIGN_CENTER,
         .wrap = WRAP_WORD,
         .line_spacing = TEXT_LINE_SPACING_ADJUST,
-    }, FNT_DEFAULT, formatted, &paragraph_nbytes);
+    }, theme_is_nextui() ? FNT_NEXTUI_TINY : FNT_DEFAULT, formatted, &paragraph_nbytes);
 
     if (formatted != buffer) {
         free(formatted);
@@ -303,19 +303,22 @@ void ui_components_main_text_draw (menu_font_type_t style, rdpq_align_t align, r
     char *formatted = vasnprintf(buffer, &nbytes, fmt, va);
     va_end(va);
 
+    // The NextUI theme reserves the title pill zone at the top.
+    float text_y_offset = theme_is_nextui() ? NEXTUI_PILL_HEIGHT : 0;
+
     rdpq_text_printn(
         &(rdpq_textparms_t) {
             .style_id = style,
             .width = VISIBLE_AREA_WIDTH - (TEXT_MARGIN_HORIZONTAL * 2),
-            .height = LAYOUT_ACTIONS_SEPARATOR_Y - OVERSCAN_HEIGHT - (TEXT_MARGIN_VERTICAL * 2),
+            .height = LAYOUT_ACTIONS_SEPARATOR_Y - OVERSCAN_HEIGHT - (TEXT_MARGIN_VERTICAL * 2) - text_y_offset,
             .align = align,
             .valign = valign,
             .wrap = WRAP_WORD,
             .line_spacing = TEXT_LINE_SPACING_ADJUST,
         },
-        FNT_DEFAULT,
+        theme_is_nextui() ? FNT_NEXTUI_TINY : FNT_DEFAULT,
         VISIBLE_AREA_X0 + TEXT_MARGIN_HORIZONTAL,
-        VISIBLE_AREA_Y0 + TEXT_MARGIN_VERTICAL + TEXT_OFFSET_VERTICAL,
+        VISIBLE_AREA_Y0 + TEXT_MARGIN_VERTICAL + TEXT_OFFSET_VERTICAL + text_y_offset,
         formatted,
         nbytes
     );
@@ -353,7 +356,7 @@ void ui_components_actions_bar_text_draw (menu_font_type_t style, rdpq_align_t a
             .wrap = WRAP_ELLIPSES,
             .line_spacing = TEXT_LINE_SPACING_ADJUST,
         },
-        FNT_DEFAULT,
+        theme_is_nextui() ? FNT_NEXTUI_TINY : FNT_DEFAULT,
         VISIBLE_AREA_X0 + TEXT_MARGIN_HORIZONTAL,
         LAYOUT_ACTIONS_SEPARATOR_Y + BORDER_THICKNESS + TEXT_MARGIN_VERTICAL + TEXT_OFFSET_VERTICAL,
         formatted,
