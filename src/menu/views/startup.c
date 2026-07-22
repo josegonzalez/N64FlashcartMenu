@@ -55,6 +55,20 @@ void view_startup_init (menu_t *menu) {
     bookkeeping_history_add(&menu->bookkeeping, dev_rom_path, NULL, BOOKKEEPING_TYPE_ROM);
     path_free(dev_rom_path);
     menu->load.load_history_id = 0;
+    menu->load.rom_path = path_init(menu->storage_prefix, DEV_INITIAL_ROM_PATH);
+#endif
+#ifdef DEV_INITIAL_ENTRY
+#ifndef DEV_INITIAL_ENTRY_NAME
+#define DEV_INITIAL_ENTRY_NAME "Menu Jingle.mp3"
+#endif
+    // Prime a fake highlighted browser entry for views that read it directly.
+    menu->browser.list = calloc(1, sizeof(entry_t));
+    menu->browser.list[0].name = strdup(DEV_INITIAL_ENTRY_NAME);
+    menu->browser.list[0].type = ENTRY_TYPE_MUSIC;
+    menu->browser.entries = 1;
+    menu->browser.selected = 0;
+    menu->browser.entry = &menu->browser.list[0];
+    menu->browser.valid = true;
 #endif
 #endif
 }

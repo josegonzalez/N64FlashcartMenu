@@ -240,6 +240,79 @@ static void process(menu_t *menu) {
 void cheat_code_list_draw (cheat_file_code_t *list, int entries, int selected) {
     int starting_position = 0;
 
+    // The NextUI theme renders the codes as settings-style rows below the
+    // title pill: a sliding window of 40px rows, accent pill on the selected
+    // row with the code in a white pill, and the ON/OFF state right-aligned.
+    if (theme_is_nextui()) {
+        float list_y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + NEXTUI_BUTTON_MARGIN;
+        int visible_rows = (NEXTUI_HINT_Y - NEXTUI_BUTTON_MARGIN - list_y) / NEXTUI_SETTINGS_ROW_HEIGHT;
+
+        if (entries == 0) {
+            ui_components_nextui_pill_text_draw(
+                FNT_NEXTUI_SMALL, STL_GRAY,
+                NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, list_y, 0, NEXTUI_SETTINGS_ROW_HEIGHT,
+                ALIGN_LEFT, "no cheats found"
+            );
+            return;
+        }
+
+        static int window_start = 0;
+        if (selected < window_start) {
+            window_start = selected;
+        }
+        if (selected >= (window_start + visible_rows)) {
+            window_start = selected - visible_rows + 1;
+        }
+        if (window_start > (entries - visible_rows)) {
+            window_start = entries - visible_rows;
+        }
+        if (window_start < 0) {
+            window_start = 0;
+        }
+
+        for (int row = 0; row < visible_rows; row++) {
+            int entry_index = window_start + row;
+            if (entry_index >= entries) {
+                break;
+            }
+
+            cheat_file_code_t *entry = &list[entry_index];
+            float y = list_y + (row * NEXTUI_SETTINGS_ROW_HEIGHT);
+
+            char str_buffer[64];
+            if (entry->description[0] != '\0') {
+                snprintf(str_buffer, sizeof(str_buffer), "%02d: %08lX %04X - %s",
+                    entry_index + 1, entry->address, entry->value, entry->description
+                );
+            } else {
+                snprintf(str_buffer, sizeof(str_buffer), "%02d: %08lX %04X",
+                    entry_index + 1, entry->address, entry->value
+                );
+            }
+
+            if (entry_index == selected) {
+                ui_components_nextui_pill_draw(NEXTUI_LIST_X, y, VISIBLE_AREA_WIDTH, NEXTUI_SETTINGS_ROW_HEIGHT, theme_accent_color());
+                float name_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, str_buffer);
+                ui_components_nextui_pill_draw(NEXTUI_LIST_X, y, name_w + (NEXTUI_BUTTON_PADDING * 2), NEXTUI_SETTINGS_ROW_HEIGHT, NEXTUI_PILL_COLOR);
+                ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_BLACK, NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y, 0, NEXTUI_SETTINGS_ROW_HEIGHT, ALIGN_LEFT, str_buffer);
+            } else {
+                ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_DEFAULT, NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y, 0, NEXTUI_SETTINGS_ROW_HEIGHT, ALIGN_LEFT, str_buffer);
+            }
+
+            const char *state_text = entry->enabled ? "On" : "Off";
+            float state_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, state_text);
+            ui_components_nextui_pill_text_draw(
+                FNT_NEXTUI_SMALL, entry->enabled ? STL_GREEN : STL_RED,
+                VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING - state_w, y, 0, NEXTUI_SETTINGS_ROW_HEIGHT,
+                ALIGN_LEFT, state_text
+            );
+        }
+        return;
+    }
+
+    float list_y = VISIBLE_AREA_Y0 + TEXT_MARGIN_VERTICAL + TAB_HEIGHT + TEXT_OFFSET_VERTICAL;
+    float list_height = LAYOUT_ACTIONS_SEPARATOR_Y - VISIBLE_AREA_Y0 - (TEXT_MARGIN_VERTICAL * 2);
+
     if (entries > LIST_ENTRIES && selected >= (LIST_ENTRIES / 2)) {
         starting_position = selected - (LIST_ENTRIES / 2);
         if (starting_position >= entries - LIST_ENTRIES) {
@@ -247,7 +320,9 @@ void cheat_code_list_draw (cheat_file_code_t *list, int entries, int selected) {
         }
     }
 
-    ui_components_list_scrollbar_draw(selected, entries, LIST_ENTRIES);
+    if (!theme_is_nextui()) {
+        ui_components_list_scrollbar_draw(selected, entries, LIST_ENTRIES);
+    }
 
     if (entries == 0) {
         ui_components_main_text_draw(
@@ -281,11 +356,11 @@ void cheat_code_list_draw (cheat_file_code_t *list, int entries, int selected) {
         rdpq_paragraph_builder_begin(
             &(rdpq_textparms_t) {
                 .width = FILE_LIST_MAX_WIDTH + 40 - (TEXT_MARGIN_HORIZONTAL * 2),
-                .height = LAYOUT_ACTIONS_SEPARATOR_Y - VISIBLE_AREA_Y0  - (TEXT_MARGIN_VERTICAL * 2),
+                .height = list_height,
                 .wrap = WRAP_ELLIPSES,
                 .line_spacing = TEXT_LINE_SPACING_ADJUST,
             },
-            FNT_DEFAULT,
+            theme_is_nextui() ? FNT_NEXTUI_TINY : FNT_DEFAULT,
             cheat_list_layout
         );
 
@@ -323,20 +398,30 @@ void cheat_code_list_draw (cheat_file_code_t *list, int entries, int selected) {
         layout = rdpq_paragraph_builder_end();
 
         int highlight_height = (layout->bbox.y1 - layout->bbox.y0) / layout->nlines;
-        int highlight_y = VISIBLE_AREA_Y0 + TEXT_MARGIN_VERTICAL + TAB_HEIGHT + TEXT_OFFSET_VERTICAL + ((selected - starting_position) * highlight_height);
+        int highlight_y = list_y + ((selected - starting_position) * highlight_height);
 
-        ui_components_box_draw(
-            FILE_LIST_HIGHLIGHT_X,
-            highlight_y,
-            FILE_LIST_HIGHLIGHT_X + FILE_LIST_HIGHLIGHT_WIDTH,
-            highlight_y + highlight_height,
-            FILE_LIST_HIGHLIGHT_COLOR
-        );
+        if (theme_is_nextui()) {
+            ui_components_nextui_pill_draw(
+                FILE_LIST_HIGHLIGHT_X,
+                highlight_y,
+                FILE_LIST_HIGHLIGHT_WIDTH,
+                highlight_height,
+                theme_accent_color()
+            );
+        } else {
+            ui_components_box_draw(
+                FILE_LIST_HIGHLIGHT_X,
+                highlight_y,
+                FILE_LIST_HIGHLIGHT_X + FILE_LIST_HIGHLIGHT_WIDTH,
+                highlight_y + highlight_height,
+                FILE_LIST_HIGHLIGHT_COLOR
+            );
+        }
 
         rdpq_paragraph_render(
             layout,
             VISIBLE_AREA_X0 + TEXT_MARGIN_HORIZONTAL,
-            VISIBLE_AREA_Y0 + TEXT_MARGIN_VERTICAL + TAB_HEIGHT + TEXT_OFFSET_VERTICAL
+            list_y
         );
 
         rdpq_paragraph_free(layout);
@@ -344,12 +429,12 @@ void cheat_code_list_draw (cheat_file_code_t *list, int entries, int selected) {
         rdpq_paragraph_builder_begin(
             &(rdpq_textparms_t) {
                 .width = VISIBLE_AREA_WIDTH - LIST_SCROLLBAR_WIDTH - (TEXT_MARGIN_HORIZONTAL * 2),
-                .height = LAYOUT_ACTIONS_SEPARATOR_Y - VISIBLE_AREA_Y0  - (TEXT_MARGIN_VERTICAL * 2),
+                .height = list_height,
                 .align = ALIGN_RIGHT,
                 .wrap = WRAP_NONE,
                 .line_spacing = TEXT_LINE_SPACING_ADJUST,
             },
-            FNT_DEFAULT,
+            theme_is_nextui() ? FNT_NEXTUI_TINY : FNT_DEFAULT,
             NULL
         );
 
@@ -381,7 +466,7 @@ void cheat_code_list_draw (cheat_file_code_t *list, int entries, int selected) {
         rdpq_paragraph_render(
             layout,
             VISIBLE_AREA_X0 + TEXT_MARGIN_HORIZONTAL,
-            VISIBLE_AREA_Y0 + TEXT_MARGIN_VERTICAL + TAB_HEIGHT + TEXT_OFFSET_VERTICAL
+            list_y
         );
 
         rdpq_paragraph_free(layout);
@@ -395,11 +480,15 @@ static void draw (menu_t *menu, surface_t *display) {
 
     ui_components_layout_draw();
 
-    ui_components_main_text_draw(
-        STL_DEFAULT,
-        ALIGN_CENTER, VALIGN_TOP,
-        "DATEL CODE EDITOR\n"
-    );
+    if (theme_is_nextui()) {
+        ui_components_nextui_title_pill_draw(false, "Datel Code Editor");
+    } else {
+        ui_components_main_text_draw(
+            STL_DEFAULT,
+            ALIGN_CENTER, VALIGN_TOP,
+            "DATEL CODE EDITOR\n"
+        );
+    }
 
     // ui_components_main_text_draw(
     //     STL_DEFAULT,

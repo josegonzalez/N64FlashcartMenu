@@ -639,11 +639,35 @@ static void draw (menu_t *menu, surface_t *d) {
         snprintf(free_space_cpak_text, sizeof(free_space_cpak_text), " ");
     }
 
-    ui_components_main_text_draw(STL_DEFAULT,
-        ALIGN_CENTER, VALIGN_TOP,
-        "CONTROLLER PAK MANAGEMENT\n"
-    );
+    if (theme_is_nextui()) {
+        ui_components_nextui_title_pill_draw(false, "Controller Pak Manager");
+    } else {
+        ui_components_main_text_draw(STL_DEFAULT,
+            ALIGN_CENTER, VALIGN_TOP,
+            "CONTROLLER PAK MANAGEMENT\n"
+        );
+    }
 
+    if (theme_is_nextui()) {
+        // Proportional theme font collapses the space-run alignment the
+        // classic layout relies on; use proper rows instead.
+        char controller_text[8];
+        snprintf(controller_text, sizeof(controller_text), "< %d >", controller_selected + 1);
+        float row_y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + (NEXTUI_BUTTON_MARGIN * 2);
+        ui_components_nextui_row_draw(row_y, "Controller", controller_text, VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING);
+        ui_components_nextui_pill_text_draw(
+            FNT_NEXTUI_SMALL, ((int) (style) == (int) (STL_ORANGE)) ? STL_ORANGE : STL_DEFAULT,
+            NEXTUI_LIST_X + NEXTUI_BUTTON_MARGIN, row_y + 32, 0, 30,
+            ALIGN_LEFT, has_mem_text
+        );
+        if (has_mem) {
+            ui_components_nextui_pill_text_draw(
+                FNT_NEXTUI_SMALL, STL_GRAY,
+                NEXTUI_LIST_X + NEXTUI_BUTTON_MARGIN, row_y + 64, 0, 30,
+                ALIGN_LEFT, free_space_cpak_text
+            );
+        }
+    } else {
     ui_components_main_text_draw(STL_DEFAULT,
         ALIGN_LEFT, VALIGN_TOP,
         "\n"
@@ -657,8 +681,10 @@ static void draw (menu_t *menu, surface_t *d) {
         "                   %s\n",
         has_mem_text
     );
+    }
 
     if (has_mem) {
+        if (!theme_is_nextui()) {
         ui_components_main_text_draw(STL_DEFAULT,
             ALIGN_LEFT, VALIGN_TOP,
             "\n"
@@ -666,6 +692,7 @@ static void draw (menu_t *menu, surface_t *d) {
             "                   %s\n",
             free_space_cpak_text
         );
+        }
 
         ui_components_main_text_draw(STL_DEFAULT,
             ALIGN_LEFT, VALIGN_TOP,
@@ -849,10 +876,12 @@ static void draw (menu_t *menu, surface_t *d) {
     }
 
     if (theme_is_nextui()) {
+        const char *controller_hint = "Left / Right: change controller";
+        float controller_hint_width = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, controller_hint);
         ui_components_nextui_pill_text_draw(
             FNT_NEXTUI_SMALL, STL_GRAY,
-            NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, NEXTUI_HINT_Y - 34, 0, 30,
-            ALIGN_LEFT, "Left / Right: change controller"
+            DISPLAY_CENTER_X - (controller_hint_width / 2), NEXTUI_HINT_Y - 34, 0, 30,
+            ALIGN_LEFT, controller_hint
         );
         if (!corrupted_pak) {
             ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
