@@ -369,15 +369,16 @@ void ui_components_file_info_draw (char* filename, file_info_t *info);
  * @brief Update the browser art state for the highlighted entry (NextUI theme).
  *
  * Call once per frame. Debounces selection changes, then loads art
- * sidecar-first (`<dir>/.media/<name>.png`) with a fallback to the metadata
- * scheme keyed by the ROM header game code.
+ * sidecar-first (`<dir>/.media/<name>.png`). ROMs and disks fall back to the
+ * metadata scheme keyed by the ROM header game code; directories are
+ * sidecar-only.
  *
  * @param storage_prefix Storage prefix used for the metadata fallback.
  * @param dir Current directory path.
  * @param name Highlighted entry file name.
- * @param is_rom Whether the highlighted entry is a ROM.
+ * @param type Type of the highlighted entry.
  */
-void ui_components_browser_art_update (const char *storage_prefix, const char *dir, const char *name, bool is_rom);
+void ui_components_browser_art_update (const char *storage_prefix, const char *dir, const char *name, entry_type_t type);
 
 /**
  * @brief Get the on-screen width of the currently loaded browser art.

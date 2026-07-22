@@ -41,6 +41,13 @@ While browsing, box art for the highlighted ROM is shown on the right side of th
 
 2. **Metadata art (existing scheme)**: if no sidecar art exists, the menu reads the ROM's header and falls back to `sd:/menu/metadata/<c0>/<c1>/<c2>/<c3>/boxart_front.png` keyed by the 4-character game code, exactly as described in [Game Art Images](./19_gamepak_boxart.md). Existing metadata packs keep working without changes.
 
+Folders can have art too, following the same NextUI convention: the image lives in the parent directory's `.media` folder, named after the folder:
+
+```text
+sd:/games/Homebrew/
+sd:/games/.media/Homebrew.png
+```
+
 The `.media` folder is hidden in the file browser.
 
 ### Background images
