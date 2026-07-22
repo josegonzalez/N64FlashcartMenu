@@ -229,6 +229,10 @@ bool flashcart_has_feature (flashcart_features_t feature) {
  * @return flashcart_firmware_version_t The firmware version.
  */
 flashcart_firmware_version_t flashcart_get_firmware_version (void) {
+    if (!flashcart->get_firmware_version) {
+        // Not every cart (or an emulator's dummy cart) reports a firmware version.
+        return (flashcart_firmware_version_t) { 0 };
+    }
     return flashcart->get_firmware_version();
 }
 
