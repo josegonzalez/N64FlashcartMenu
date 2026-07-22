@@ -28,9 +28,11 @@ The value is an RGB hex color without a leading `#`. NextUI's stock magenta acce
 
 ### Box art
 
-While browsing, box art for the highlighted ROM is shown on the right side of the screen. Art is looked up in two places, in order:
+While browsing, box art for the highlighted ROM is shown on the right side of the screen. Art is looked up in three places, in order:
 
-1. **Sidecar art (NextUI convention)**: a `.media` folder next to your ROMs, with a PNG named exactly after the ROM file (minus its extension):
+1. **Pre-converted sprite (fastest)**: a `.media/<rom name>.sprite` file in libdragon's sprite format displays near-instantly, with no decoding. Convert PNGs on your computer with libdragon's `mksprite` tool, e.g. `mksprite --format RGBA16 --compress 1 -o .media artwork.png` (use `--format CI8` to halve the file size; stick to `--compress 1` or lower). This is optional; PNGs work without any conversion.
+
+2. **Sidecar art (NextUI convention)**: a `.media` folder next to your ROMs, with a PNG named exactly after the ROM file (minus its extension):
 
    ```text
    sd:/games/GoldenEye 007 (USA).z64
@@ -39,7 +41,9 @@ While browsing, box art for the highlighted ROM is shown on the right side of th
 
    This matches the layout produced by NextUI artwork scrapers. Images must be PNG files no larger than **288x288** pixels; any aspect ratio within that box works and is scaled to fit.
 
-2. **Metadata art (existing scheme)**: if no sidecar art exists, the menu reads the ROM's header and falls back to `sd:/menu/metadata/<c0>/<c1>/<c2>/<c3>/boxart_front.png` keyed by the 4-character game code, exactly as described in [Game Art Images](./19_gamepak_boxart.md). Existing metadata packs keep working without changes.
+3. **Metadata art (existing scheme)**: if no sidecar art exists, the menu reads the ROM's header and falls back to `sd:/menu/metadata/<c0>/<c1>/<c2>/<c3>/boxart_front.png` keyed by the 4-character game code, exactly as described in [Game Art Images](./19_gamepak_boxart.md). Existing metadata packs keep working without changes.
+
+PNG art is decoded once and cached next to the source as a small `.cache` file, so it reappears instantly afterwards. Delete the `.cache` files freely; they are recreated as needed.
 
 Folders can have art too, following the same NextUI convention: the image lives in the parent directory's `.media` folder, named after the folder:
 

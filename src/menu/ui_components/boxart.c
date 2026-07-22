@@ -30,6 +30,41 @@ static void png_decoder_callback(png_err_t err, surface_t *decoded_image, void *
     component_boxart_t *b = (component_boxart_t *)(callback_data);
     b->loading = false;
     b->image = decoded_image;
+    if (b->source_path) {
+        if (decoded_image) {
+            ui_components_image_cache_store(b->source_path, decoded_image);
+        }
+        free(b->source_path);
+        b->source_path = NULL;
+    }
+}
+
+/**
+ * @brief Start loading a PNG, preferring its raw cache sidecar.
+ *
+ * A valid `<path>.cache` loads synchronously (fast); otherwise the PNG
+ * decodes asynchronously and the result is written back to the cache.
+ *
+ * @param b Pointer to the boxart component.
+ * @param png_path Path to the PNG file.
+ * @param max_width Maximum decoded image width.
+ * @param max_height Maximum decoded image height.
+ * @return true when the image is ready or a decode was started.
+ */
+static bool boxart_load_start(component_boxart_t *b, char *png_path, int max_width, int max_height) {
+    surface_t *cached = ui_components_image_cache_load(png_path, max_width, max_height);
+    if (cached) {
+        b->loading = false;
+        b->image = cached;
+        return true;
+    }
+
+    if (png_decoder_start(png_path, max_width, max_height, png_decoder_callback, b) == PNG_OK) {
+        b->source_path = strdup(png_path);
+        return true;
+    }
+
+    return false;
 }
 
 static void jpeg_decoder_callback(jpeg_err_t err, surface_t *decoded_image, void *callback_data) {
@@ -176,8 +211,8 @@ component_boxart_t *ui_components_boxart_init(const char *storage_prefix, const 
                 break;
         }
 
-        if (file_exists(path_get(path))) { 
-            if (png_decoder_start(path_get(path), BOXART_WIDTH_MAX, BOXART_HEIGHT_MAX, png_decoder_callback, b) == PNG_OK) {
+        if (file_exists(path_get(path))) {
+            if (boxart_load_start(b, path_get(path), BOXART_WIDTH_MAX, BOXART_HEIGHT_MAX)) {
                 path_free(path);
                 return b;
             }
@@ -212,7 +247,7 @@ component_boxart_t *ui_components_boxart_init_from_path(char *png_path, int max_
 
     b->loading = true;
 
-    if (png_decoder_start(png_path, max_width, max_height, png_decoder_callback, b) == PNG_OK) {
+    if (boxart_load_start(b, png_path, max_width, max_height)) {
         return b;
     }
 
@@ -232,7 +267,14 @@ void ui_components_boxart_free(component_boxart_t *b) {
             png_decoder_abort();
             jpeg_decoder_abort();
         }
-        if (b->image) {
+        free(b->source_path);
+        if (b->sprite) {
+            // Queued draws reference the sprite's pixels too; wait before freeing.
+            rspq_wait();
+            // The surface only wraps the sprite's pixels.
+            free(b->image);
+            sprite_free(b->sprite);
+        } else if (b->image) {
             // Wait for any queued RDP draw commands referencing this surface (e.g. from
             // ui_components_boxart_draw()) to finish before freeing it, since the pending
             // double-buffering swap can free the previously-displayed image.
@@ -264,7 +306,12 @@ void ui_components_boxart_draw(component_boxart_t *b) {
                 box_x = BOXART_X_DD;
                 box_y = BOXART_Y_DD;
             }
-            rdpq_tex_blit(b->image, box_x, box_y, NULL);
+            if (b->sprite) {
+                // Sprite blitting handles paletted formats (TLUT upload) too.
+                rdpq_sprite_blit(b->sprite, box_x, box_y, NULL);
+            } else {
+                rdpq_tex_blit(b->image, box_x, box_y, NULL);
+            }
         rdpq_mode_pop();
     }
 }
