@@ -1,3 +1,5 @@
+#include "../ui_components/constants.h"
+#include "../ui_components/theme.h"
 #include "views.h"
 #include "../sound.h"
 
@@ -34,37 +36,64 @@ static void draw (menu_t *menu, surface_t *d) {
 
     ui_components_layout_draw();
 
-    ui_components_main_text_draw(
-        STL_DEFAULT,
-        ALIGN_CENTER, VALIGN_TOP,
-        "MENU INFORMATION"
-    );
+    if (theme_is_nextui()) {
+        ui_components_nextui_title_pill_draw(false, "Menu Information");
 
-    ui_components_main_text_draw(
-        STL_DEFAULT,
-        ALIGN_LEFT, VALIGN_TOP,
-        "\n"
-        "\n"
-        "Menu version: \t%s\n"
-        "Build timestamp:  %s\n"
-        "libdragon SDK: \t%s%s (%s, %.7s)\n"
-        "\n"
-        "Get the latest menu version:\n"
-        "\thttps://github.com/Polprzewodnikowy/N64FlashcartMenu\n"
-        "\n"
-        "Authors:\n"
-        "\tRobin Jones / NetworkFusion\n"
-        "\tMateusz Faderewski / Polprzewodnikowy\n"
-        "\tand contributors:\n"
-        "\tThank you to ALL project contributors,\n"
-        "\tno matter how small the commit.\n"
-        "\n\nThis menu is licensed under the AGPL-3.0 License.\n",
-        MENU_VERSION,
-        BUILD_TIMESTAMP,
-        sdk_version.branch, sdk_version.dirty ? "*" : "",
-        sdk_version.commit_date,
-        sdk_version.hash
-    );
+        ui_components_nextui_body_text_draw(
+            FNT_NEXTUI_TINY,
+            "Menu version: %s\n"
+            "Build timestamp: %s\n"
+            "libdragon SDK: %s%s (%s, %.7s)\n"
+            "\n"
+            "Get the latest menu version:\n"
+            "  https://github.com/Polprzewodnikowy/N64FlashcartMenu\n"
+            "\n"
+            "Authors:\n"
+            "  Robin Jones / NetworkFusion\n"
+            "  Mateusz Faderewski / Polprzewodnikowy\n"
+            "  and all project contributors,\n"
+            "  no matter how small the commit.\n"
+            "\n"
+            "This menu is licensed under the AGPL-3.0 License.\n",
+            MENU_VERSION,
+            BUILD_TIMESTAMP,
+            sdk_version.branch, sdk_version.dirty ? "*" : "",
+            sdk_version.commit_date,
+            sdk_version.hash
+        );
+    } else {
+        ui_components_main_text_draw(
+            STL_DEFAULT,
+            ALIGN_CENTER, VALIGN_TOP,
+            "MENU INFORMATION"
+        );
+
+        ui_components_main_text_draw(
+            STL_DEFAULT,
+            ALIGN_LEFT, VALIGN_TOP,
+            "\n"
+            "\n"
+            "Menu version: \t%s\n"
+            "Build timestamp:  %s\n"
+            "libdragon SDK: \t%s%s (%s, %.7s)\n"
+            "\n"
+            "Get the latest menu version:\n"
+            "\thttps://github.com/Polprzewodnikowy/N64FlashcartMenu\n"
+            "\n"
+            "Authors:\n"
+            "\tRobin Jones / NetworkFusion\n"
+            "\tMateusz Faderewski / Polprzewodnikowy\n"
+            "\tand contributors:\n"
+            "\tThank you to ALL project contributors,\n"
+            "\tno matter how small the commit.\n"
+            "\n\nThis menu is licensed under the AGPL-3.0 License.\n",
+            MENU_VERSION,
+            BUILD_TIMESTAMP,
+            sdk_version.branch, sdk_version.dirty ? "*" : "",
+            sdk_version.commit_date,
+            sdk_version.hash
+        );
+    }
 
     if (show_oss_lib_info_message) {
         ui_components_messagebox_draw(
@@ -78,19 +107,28 @@ static void draw (menu_t *menu, surface_t *d) {
     }
 
 
-    ui_components_actions_bar_text_draw(
-        STL_DEFAULT,
-        ALIGN_LEFT, VALIGN_TOP,
-        "\n"
-        "B: Exit"
-    );
+    if (theme_is_nextui()) {
+        ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
+            { "Z", "LICENSES" },
+        }, 1);
+        ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+            { "B", "BACK" },
+        }, 1);
+    } else {
+        ui_components_actions_bar_text_draw(
+            STL_DEFAULT,
+            ALIGN_LEFT, VALIGN_TOP,
+            "\n"
+            "B: Exit"
+        );
 
-    ui_components_actions_bar_text_draw(
-        STL_DEFAULT,
-        ALIGN_RIGHT, VALIGN_TOP,
-        "\n"
-        "L|Z: OSS Libraries used\n"
-    );
+        ui_components_actions_bar_text_draw(
+            STL_DEFAULT,
+            ALIGN_RIGHT, VALIGN_TOP,
+            "\n"
+            "L|Z: OSS Libraries used\n"
+        );
+    }
 
     rdpq_detach_show();
 }

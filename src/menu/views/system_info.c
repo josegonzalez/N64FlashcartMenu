@@ -2,6 +2,8 @@
 
 #include "../cart_load.h"
 #include "../sound.h"
+#include "../ui_components/constants.h"
+#include "../ui_components/theme.h"
 #include "views.h"
 
 
@@ -49,43 +51,74 @@ static void draw (menu_t *menu, surface_t *d) {
 
     ui_components_layout_draw();
 
-    ui_components_main_text_draw(
-        STL_DEFAULT,
-        ALIGN_CENTER, VALIGN_TOP,
-        "N64 SYSTEM INFORMATION"
-    );
+    if (theme_is_nextui()) {
+        ui_components_nextui_title_pill_draw(false, "N64 Information");
 
-    ui_components_main_text_draw(
-        STL_DEFAULT,
-        ALIGN_LEFT, VALIGN_TOP,
-        "\n"
-        "\n"
-        "Expansion PAK is %sinserted\n"
-        "\n"
-        "Console region: %s\n"
-        "\n"
-        "Joypad 1 is %sconnected %s\n"
-        "Joypad 2 is %sconnected %s\n"
-        "Joypad 3 is %sconnected %s\n"
-        "Joypad 4 is %sconnected %s\n"
-        "\n"
-        "\n"
-        "Physical Disk Drive attached: %s\n",
-        is_memory_expanded() ? "" : "not ",
-        format_console_region(),
-        (joypad[0]) ? "" : "not ", format_accessory(0),
-        (joypad[1]) ? "" : "not ", format_accessory(1),
-        (joypad[2]) ? "" : "not ", format_accessory(2),
-        (joypad[3]) ? "" : "not ", format_accessory(3),
-        is_64dd_connected() ? "Yes" : "No"
-    );
+        ui_components_nextui_body_text_draw(
+            FNT_NEXTUI_SMALL,
+            "Expansion PAK is %sinserted\n"
+            "\n"
+            "Console region: %s\n"
+            "\n"
+            "Joypad 1 is %sconnected %s\n"
+            "Joypad 2 is %sconnected %s\n"
+            "Joypad 3 is %sconnected %s\n"
+            "Joypad 4 is %sconnected %s\n"
+            "\n"
+            "Physical Disk Drive attached: %s\n",
+            is_memory_expanded() ? "" : "not ",
+            format_console_region(),
+            (joypad[0]) ? "" : "not ", format_accessory(0),
+            (joypad[1]) ? "" : "not ", format_accessory(1),
+            (joypad[2]) ? "" : "not ", format_accessory(2),
+            (joypad[3]) ? "" : "not ", format_accessory(3),
+            is_64dd_connected() ? "Yes" : "No"
+        );
+    } else {
+        ui_components_main_text_draw(
+            STL_DEFAULT,
+            ALIGN_CENTER, VALIGN_TOP,
+            "N64 SYSTEM INFORMATION"
+        );
 
-    ui_components_actions_bar_text_draw(
-        STL_DEFAULT,
-        ALIGN_LEFT, VALIGN_TOP,
-        "\n"
-        "B: Exit"
-    );
+        ui_components_main_text_draw(
+            STL_DEFAULT,
+            ALIGN_LEFT, VALIGN_TOP,
+            "\n"
+            "\n"
+            "Expansion PAK is %sinserted\n"
+            "\n"
+            "Console region: %s\n"
+            "\n"
+            "Joypad 1 is %sconnected %s\n"
+            "Joypad 2 is %sconnected %s\n"
+            "Joypad 3 is %sconnected %s\n"
+            "Joypad 4 is %sconnected %s\n"
+            "\n"
+            "\n"
+            "Physical Disk Drive attached: %s\n",
+            is_memory_expanded() ? "" : "not ",
+            format_console_region(),
+            (joypad[0]) ? "" : "not ", format_accessory(0),
+            (joypad[1]) ? "" : "not ", format_accessory(1),
+            (joypad[2]) ? "" : "not ", format_accessory(2),
+            (joypad[3]) ? "" : "not ", format_accessory(3),
+            is_64dd_connected() ? "Yes" : "No"
+        );
+    }
+
+    if (theme_is_nextui()) {
+        ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+            { "B", "BACK" },
+        }, 1);
+    } else {
+        ui_components_actions_bar_text_draw(
+            STL_DEFAULT,
+            ALIGN_LEFT, VALIGN_TOP,
+            "\n"
+            "B: Exit"
+        );
+    }
 
     rdpq_detach_show();
 }

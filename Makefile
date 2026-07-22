@@ -102,7 +102,7 @@ SRCS = \
 FONTS = \
 	Firple-Bold.ttf
 
-NEXTUI_FONT_SIZES = 32 24 20
+NEXTUI_FONT_SIZES = 32 24 20 16
 NEXTUI_FONTS = $(foreach size,$(NEXTUI_FONT_SIZES),$(FILESYSTEM_DIR)/BPreplayBold-$(size).font64)
 
 IMAGES = \

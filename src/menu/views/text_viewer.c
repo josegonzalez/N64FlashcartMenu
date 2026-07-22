@@ -11,6 +11,8 @@
 #include "../fonts.h"
 #include "../sound.h"
 #include "utils/utils.h"
+#include "../ui_components/constants.h"
+#include "../ui_components/theme.h"
 #include "views.h"
 
 #define MAX_FILE_SIZE KiB(128)
@@ -101,13 +103,26 @@ static void draw (menu_t *menu, surface_t *d) {
 
     ui_components_list_scrollbar_draw(text->current_line, text->lines, LIST_ENTRIES);
 
-    ui_components_actions_bar_text_draw(
-        STL_DEFAULT,
-        ALIGN_LEFT, VALIGN_TOP,
-        "^%02XUp / Down: Scroll^00\n"
-        "B: Back",
-        text->vertical_scroll_possible ? STL_DEFAULT : STL_GRAY
-    );
+    if (theme_is_nextui()) {
+        if (text->vertical_scroll_possible) {
+            ui_components_nextui_pill_text_draw(
+                FNT_NEXTUI_SMALL, STL_GRAY,
+                NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, NEXTUI_HINT_Y - 34, 0, 30,
+                ALIGN_LEFT, "Up / Down: scroll"
+            );
+        }
+        ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+            { "B", "BACK" },
+        }, 1);
+    } else {
+        ui_components_actions_bar_text_draw(
+            STL_DEFAULT,
+            ALIGN_LEFT, VALIGN_TOP,
+            "^%02XUp / Down: Scroll^00\n"
+            "B: Back",
+            text->vertical_scroll_possible ? STL_DEFAULT : STL_GRAY
+        );
+    }
 
     rdpq_detach_show();
 }

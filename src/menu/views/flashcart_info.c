@@ -1,3 +1,5 @@
+#include "../ui_components/constants.h"
+#include "../ui_components/theme.h"
 #include "views.h"
 #include "../sound.h"
 #include <libcart/cart.h>
@@ -107,6 +109,22 @@ static void draw (menu_t *menu, surface_t *d) {
 
     ui_components_layout_draw();
 
+    if (theme_is_nextui()) {
+        ui_components_nextui_title_pill_draw(false, "Flashcart Information");
+
+        float row_y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + (NEXTUI_BUTTON_MARGIN * 2);
+        float right_edge = VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING;
+        ui_components_nextui_row_draw(row_y + (0 * 30), "Type", format_cart_type(), right_edge);
+        ui_components_nextui_row_draw(row_y + (1 * 30), "Firmware version", format_cart_version(), right_edge);
+        ui_components_nextui_row_draw(row_y + (2.5 * 30), "Virtual 64DD", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_64DD)), right_edge);
+        ui_components_nextui_row_draw(row_y + (3.5 * 30), "Real Time Clock", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_RTC)), right_edge);
+        ui_components_nextui_row_draw(row_y + (4.5 * 30), "USB Debugging", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_USB)), right_edge);
+        ui_components_nextui_row_draw(row_y + (5.5 * 30), "Automatic CIC", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_AUTO_CIC)), right_edge);
+        ui_components_nextui_row_draw(row_y + (6.5 * 30), "Region Detection", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_AUTO_REGION)), right_edge);
+        ui_components_nextui_row_draw(row_y + (7.5 * 30), "Save Writeback", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_SAVE_WRITEBACK)), right_edge);
+        ui_components_nextui_row_draw(row_y + (8.5 * 30), "Auto F/W Updates", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_BIOS_UPDATE_FROM_MENU)), right_edge);
+        ui_components_nextui_row_draw(row_y + (9.5 * 30), "Fast ROM Reboots", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_ROM_REBOOT_FAST)), right_edge);
+    } else {
     ui_components_main_text_draw(
         STL_DEFAULT,
         ALIGN_CENTER, VALIGN_TOP,
@@ -149,13 +167,20 @@ static void draw (menu_t *menu, surface_t *d) {
         format_boolean_type(has_button_support),
         format_boolean_type(has_diagnostics_support)
     );
+    }
 
-    ui_components_actions_bar_text_draw(
-        STL_DEFAULT,
-        ALIGN_LEFT, VALIGN_TOP,
-        "\n"
-        "B: Back"
-    );
+    if (theme_is_nextui()) {
+        ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+            { "B", "BACK" },
+        }, 1);
+    } else {
+        ui_components_actions_bar_text_draw(
+            STL_DEFAULT,
+            ALIGN_LEFT, VALIGN_TOP,
+            "\n"
+            "B: Back"
+        );
+    }
 
     if (has_extra_info) {
         ui_components_actions_bar_text_draw(

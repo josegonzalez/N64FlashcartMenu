@@ -3,6 +3,8 @@
 #include <libdragon.h>
 #include <sys/time.h>
 #include "../sound.h"
+#include "../ui_components/constants.h"
+#include "../ui_components/theme.h"
 #include "views.h"
 
 #define MAX(a,b)  ({ typeof(a) _a = a; typeof(b) _b = b; _a > _b ? _a : _b; })
@@ -151,64 +153,121 @@ static void draw (menu_t *menu, surface_t *d) {
     if (!is_editing_mode) {
          if( menu->current_time >= 0 ) {
 
-            ui_components_main_text_draw(
-                STL_DEFAULT,
-                ALIGN_CENTER, VALIGN_TOP,
-                "ADJUST REAL TIME CLOCK\n"
-                "\n"
-                "\n"
-                "To set the RTC date and time, Press A.\n"
-                "You can also use the PC terminal application via USB,\n"
-                "or even an N64 game with RTC support.\n"
-                "\n"
-                "Current date & time: %s\n"
-                "\n",
-                menu->current_time >= 0 ? ctime(&menu->current_time) : "Unknown"
-            );
+            if (theme_is_nextui()) {
+                ui_components_nextui_title_pill_draw(false, "Date-Time Settings");
+                ui_components_nextui_body_text_draw(
+            FNT_NEXTUI_SMALL,
+                    "Press A to set the RTC date and time.\n"
+                    "You can also use the PC terminal application\n"
+                    "via USB, or an N64 game with RTC support.\n"
+                );
+                ui_components_nextui_row_draw(
+                    VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + (NEXTUI_BUTTON_MARGIN * 2) + 130,
+                    "Current date & time",
+                    menu->current_time >= 0 ? ctime(&menu->current_time) : "Unknown",
+                    VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING
+                );
+            } else {
+                ui_components_main_text_draw(
+                    STL_DEFAULT,
+                    ALIGN_CENTER, VALIGN_TOP,
+                    "ADJUST REAL TIME CLOCK\n"
+                    "\n"
+                    "\n"
+                    "To set the RTC date and time, Press A.\n"
+                    "You can also use the PC terminal application via USB,\n"
+                    "or even an N64 game with RTC support.\n"
+                    "\n"
+                    "Current date & time: %s\n"
+                    "\n",
+                    menu->current_time >= 0 ? ctime(&menu->current_time) : "Unknown"
+                );
+            }
 
-            ui_components_actions_bar_text_draw(
-                STL_DEFAULT,
-                ALIGN_LEFT, VALIGN_TOP,
-                "A: Adjust time\n"
-                "B: Back"
-            );
+            if (theme_is_nextui()) {
+                ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+                    { "B", "BACK" },
+                    { "A", "ADJUST" },
+                }, 2);
+            } else {
+                ui_components_actions_bar_text_draw(
+                    STL_DEFAULT,
+                    ALIGN_LEFT, VALIGN_TOP,
+                    "A: Adjust time\n"
+                    "B: Back"
+                );
+            }
          }
          else {
 
-            ui_components_main_text_draw(
-                STL_DEFAULT,
-                ALIGN_CENTER, VALIGN_TOP,
-                "ADJUST REAL TIME CLOCK\n"
-                "\n"
-                "\n"
-                "This cart does not support a real time clock."
-                "\n"
-                "Current date & time: %s\n"
-                "\n",
-                menu->current_time >= 0 ? ctime(&menu->current_time) : "Unknown"
-            );
+            if (theme_is_nextui()) {
+                ui_components_nextui_title_pill_draw(false, "Date-Time Settings");
+                ui_components_nextui_body_text_draw(
+            FNT_NEXTUI_SMALL,
+                    "This cart does not support a real time clock.\n"
+                );
+                ui_components_nextui_row_draw(
+                    VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + (NEXTUI_BUTTON_MARGIN * 2) + 60,
+                    "Current date & time",
+                    menu->current_time >= 0 ? ctime(&menu->current_time) : "Unknown",
+                    VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING
+                );
+            } else {
+                ui_components_main_text_draw(
+                    STL_DEFAULT,
+                    ALIGN_CENTER, VALIGN_TOP,
+                    "ADJUST REAL TIME CLOCK\n"
+                    "\n"
+                    "\n"
+                    "This cart does not support a real time clock."
+                    "\n"
+                    "Current date & time: %s\n"
+                    "\n",
+                    menu->current_time >= 0 ? ctime(&menu->current_time) : "Unknown"
+                );
+            }
 
-            ui_components_actions_bar_text_draw(
-                STL_DEFAULT,
-                ALIGN_LEFT, VALIGN_TOP,
-                "\n"
-                "B: Back"
-            );
+            if (theme_is_nextui()) {
+                ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+                    { "B", "BACK" },
+                }, 1);
+            } else {
+                ui_components_actions_bar_text_draw(
+                    STL_DEFAULT,
+                    ALIGN_LEFT, VALIGN_TOP,
+                    "\n"
+                    "B: Back"
+                );
+            }
          }
     }
     else {
-        ui_components_actions_bar_text_draw(
-            STL_DEFAULT,
-            ALIGN_RIGHT, VALIGN_TOP,
-            "Up/Down: Adjust Field\n"
-            "Left/Right: Switch Field"
-        );
-        ui_components_actions_bar_text_draw(
-            STL_DEFAULT,
-            ALIGN_LEFT, VALIGN_TOP,
-            "R: Save\n"
-            "B: Back"
-        );
+        if (theme_is_nextui()) {
+            ui_components_nextui_pill_text_draw(
+                FNT_NEXTUI_SMALL, STL_GRAY,
+                NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, NEXTUI_HINT_Y - 34, 0, 30,
+                ALIGN_LEFT, "D-Pad: switch and adjust fields"
+            );
+            ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
+                { "R", "SAVE" },
+            }, 1);
+            ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+                { "B", "BACK" },
+            }, 1);
+        } else {
+            ui_components_actions_bar_text_draw(
+                STL_DEFAULT,
+                ALIGN_RIGHT, VALIGN_TOP,
+                "Up/Down: Adjust Field\n"
+                "Left/Right: Switch Field"
+            );
+            ui_components_actions_bar_text_draw(
+                STL_DEFAULT,
+                ALIGN_LEFT, VALIGN_TOP,
+                "R: Save\n"
+                "B: Back"
+            );
+        }
     }
 
     if (is_editing_mode) {

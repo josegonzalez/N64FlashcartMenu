@@ -176,76 +176,6 @@ static int compare_entry (const void *pa, const void *pb) {
 }
 
 /**
- * @brief Skip a leading `N) ` ordering prefix, mirroring NextUI's
- *        trimSortingMeta.
- *
- * Filenames may start with digits and a closing parenthesis (e.g. `001) `)
- * purely to control their sort position; the prefix is hidden from display
- * while the raw name keeps driving the sort order.
- */
-static const char *trim_sorting_meta (const char *name) {
-    const char *p = name;
-    while (isdigit((unsigned char) (*p))) {
-        p++;
-    }
-    if (*p != ')') {
-        return name;
-    }
-    p++;
-    while (*p == ' ' || *p == '\t') {
-        p++;
-    }
-    return p;
-}
-
-/**
- * @brief Compute the cleaned-up display name used by the NextUI theme.
- *
- * Mirrors NextUI's getDisplayName: hides a leading `N) ` ordering prefix,
- * strips one to four character file extensions (repeatedly, for stacked
- * ones), removes trailing parenthesized or bracketed tag groups, and trims
- * trailing whitespace. Falls back to the pre-tag-stripping name when
- * stripping would empty the string.
- */
-static void entry_display_name (const char *in_name, char *out_name, size_t out_size) {
-    char work_name[256];
-    char *tmp;
-
-    snprintf(out_name, out_size, "%s", trim_sorting_meta(in_name));
-
-    // remove extension(s), eg. .p8.png
-    while ((tmp = strrchr(out_name, '.')) != NULL) {
-        int length = strlen(tmp);
-        if (length > 2 && length <= 5) {
-            tmp[0] = '\0';
-        } else {
-            break;
-        }
-    }
-
-    // remove trailing parens (round and square)
-    snprintf(work_name, sizeof(work_name), "%s", out_name);
-    while ((tmp = strrchr(out_name, '(')) != NULL || (tmp = strrchr(out_name, '[')) != NULL) {
-        if (tmp == out_name) {
-            break;
-        }
-        tmp[0] = '\0';
-    }
-
-    // make sure we haven't nuked the entire name
-    if (out_name[0] == '\0') {
-        snprintf(out_name, out_size, "%s", work_name);
-    }
-
-    // remove trailing whitespace
-    tmp = out_name + strlen(out_name) - 1;
-    while (tmp > out_name && isspace((unsigned char) (*tmp))) {
-        tmp--;
-    }
-    tmp[1] = '\0';
-}
-
-/**
  * @brief Assign NextUI display names, keeping raw names on collisions.
  *
  * Mirrors NextUI's Directory_index: when two entries end up with the same
@@ -256,7 +186,7 @@ static void assign_display_names (entry_t *list, int entries) {
     char buffer[256];
 
     for (int i = 0; i < entries; i++) {
-        entry_display_name(list[i].name, buffer, sizeof(buffer));
+        theme_display_name(list[i].name, buffer, sizeof(buffer));
         list[i].display_name = strdup(buffer);
     }
 
@@ -280,7 +210,7 @@ static void assign_display_names (entry_t *list, int entries) {
             // Colliding entries fall back to their full filename, still with
             // the ordering prefix hidden (as NextUI does for unique names).
             free(list[i].display_name);
-            list[i].display_name = strdup(trim_sorting_meta(list[i].name));
+            list[i].display_name = strdup(theme_trim_sorting_meta(list[i].name));
         }
     }
 

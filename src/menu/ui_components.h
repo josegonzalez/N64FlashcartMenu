@@ -531,6 +531,25 @@ float ui_components_nextui_hint_group_draw (bool align_right, const ui_component
 float ui_components_nextui_hint_group_draw_top (bool align_right, const ui_components_nextui_hint_t *hints, int count);
 
 /**
+ * @brief Draw left-aligned body text below a title pill (NextUI info screens).
+ *
+ * @param font The font to draw with.
+ * @param fmt Format string for the text.
+ * @param ... Additional arguments for the format string.
+ */
+void ui_components_nextui_body_text_draw (menu_font_type_t font, char *fmt, ...);
+
+/**
+ * @brief Draw a non-interactive label/value row (NextUI info screens).
+ *
+ * @param y Top coordinate of the row.
+ * @param label Label drawn on the left.
+ * @param value Value drawn right-aligned.
+ * @param right_edge X coordinate the value ends at.
+ */
+void ui_components_nextui_row_draw (float y, const char *label, const char *value, float right_edge);
+
+/**
  * @brief Draw an accent pill with text at the top of the screen (title or status).
  *
  * @param align_right Whether to align the pill to the right screen edge.

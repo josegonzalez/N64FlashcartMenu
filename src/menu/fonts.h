@@ -18,6 +18,7 @@ typedef enum {
     FNT_NEXTUI_LARGE = 2,  /**< NextUI theme list/title font */
     FNT_NEXTUI_MEDIUM = 3, /**< NextUI theme hint/button font */
     FNT_NEXTUI_SMALL = 4,  /**< NextUI theme value/description font */
+    FNT_NEXTUI_TINY = 5,   /**< NextUI theme dense body text font */
 } menu_font_type_t;
 
 /**

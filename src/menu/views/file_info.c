@@ -1,6 +1,8 @@
 #include <sys/stat.h>
 #include "../sound.h"
 
+#include "../ui_components/constants.h"
+#include "../ui_components/theme.h"
 #include "views.h"
 
 static struct stat st;
@@ -30,23 +32,43 @@ static void draw (menu_t *menu, surface_t *d) {
     ui_components_file_info_draw(menu->browser.entry->name, &info);
 
     if (info.pak_file_attributes.is_controller_pak_dump) {
-        ui_components_actions_bar_text_draw(STL_DEFAULT,
-            ALIGN_LEFT, VALIGN_TOP,
-            "A: Restore to Controller Pak\n"
-            "B: Back"
-        );
+        if (theme_is_nextui()) {
+            ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+                { "B", "BACK" },
+                { "A", "RESTORE" },
+            }, 2);
+        } else {
+            ui_components_actions_bar_text_draw(STL_DEFAULT,
+                ALIGN_LEFT, VALIGN_TOP,
+                "A: Restore to Controller Pak\n"
+                "B: Back"
+            );
+        }
     } else if (info.pak_file_attributes.is_controller_pak_dump_note) {
-        ui_components_actions_bar_text_draw(STL_DEFAULT,
-            ALIGN_LEFT, VALIGN_TOP,
-            "A: Restore note to Controller Pak\n"
-            "B: Back"
-        );
+        if (theme_is_nextui()) {
+            ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+                { "B", "BACK" },
+                { "A", "RESTORE" },
+            }, 2);
+        } else {
+            ui_components_actions_bar_text_draw(STL_DEFAULT,
+                ALIGN_LEFT, VALIGN_TOP,
+                "A: Restore note to Controller Pak\n"
+                "B: Back"
+            );
+        }
     } else {
-        ui_components_actions_bar_text_draw(STL_DEFAULT,
-            ALIGN_LEFT, VALIGN_TOP,
-            "\n"
-            "B: Exit"
-        );
+        if (theme_is_nextui()) {
+            ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+                { "B", "BACK" },
+            }, 1);
+        } else {
+            ui_components_actions_bar_text_draw(STL_DEFAULT,
+                ALIGN_LEFT, VALIGN_TOP,
+                "\n"
+                "B: Exit"
+            );
+        }
     }
 
     rdpq_detach_show();
