@@ -2,6 +2,8 @@
 #include "boot/boot.h"
 #include "utils/fs.h"
 #include "../sound.h"
+#include "../ui_components/constants.h"
+#include "../ui_components/theme.h"
 #include "views.h"
 
 
@@ -80,12 +82,19 @@ static void draw (menu_t *menu, surface_t *d) {
             menu->browser.entry->name
         );
 
-        ui_components_actions_bar_text_draw(
-            STL_DEFAULT,
-            ALIGN_LEFT, VALIGN_TOP,
-            "A: Load and run Emulated ROM\n"
-            "B: Exit"
-        );
+        if (theme_is_nextui()) {
+            ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+                { "B", "BACK" },
+                { "A", "PLAY" },
+            }, 2);
+        } else {
+            ui_components_actions_bar_text_draw(
+                STL_DEFAULT,
+                ALIGN_LEFT, VALIGN_TOP,
+                "A: Load and run Emulated ROM\n"
+                "B: Exit"
+            );
+        }
     }
 
     rdpq_detach_show();

@@ -2,6 +2,8 @@
 #include "../disk_info.h"
 #include "boot/boot.h"
 #include "../sound.h"
+#include "../ui_components/constants.h"
+#include "../ui_components/theme.h"
 #include "views.h"
 #include "../bookkeeping.h"
 #include <string.h>
@@ -209,27 +211,44 @@ static void draw (menu_t *menu, surface_t *d) {
         }
         
 
-        ui_components_actions_bar_text_draw(
-            STL_DEFAULT,
-            ALIGN_LEFT, VALIGN_TOP,
-            "A: Load and run 64DD disk\n"
-            "B: Exit\n"
-        );
-
-        if (menu->load.rom_path) {
-            ui_components_actions_bar_text_draw(
-                STL_DEFAULT,
-                ALIGN_RIGHT, VALIGN_TOP,
-                "L|Z: Load with ROM\n"
-                "  R:       Options\n"
-            );
+        if (theme_is_nextui()) {
+            if (menu->load.rom_path) {
+                ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
+                    { "Z", "WITH ROM" },
+                    { "R", "OPTIONS" },
+                }, 2);
+            } else {
+                ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
+                    { "R", "OPTIONS" },
+                }, 1);
+            }
+            ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+                { "B", "BACK" },
+                { "A", "PLAY" },
+            }, 2);
         } else {
             ui_components_actions_bar_text_draw(
                 STL_DEFAULT,
-                ALIGN_RIGHT, VALIGN_TOP,
-                "\n"
-                "R:   Options\n"
+                ALIGN_LEFT, VALIGN_TOP,
+                "A: Load and run 64DD disk\n"
+                "B: Exit\n"
             );
+
+            if (menu->load.rom_path) {
+                ui_components_actions_bar_text_draw(
+                    STL_DEFAULT,
+                    ALIGN_RIGHT, VALIGN_TOP,
+                    "L|Z: Load with ROM\n"
+                    "  R:       Options\n"
+                );
+            } else {
+                ui_components_actions_bar_text_draw(
+                    STL_DEFAULT,
+                    ALIGN_RIGHT, VALIGN_TOP,
+                    "\n"
+                    "R:   Options\n"
+                );
+            }
         }
 
         if (boxart != NULL) {

@@ -1,3 +1,5 @@
+#include <ctype.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -62,4 +64,57 @@ bool theme_is_nextui (void) {
 
 color_t theme_accent_color (void) {
     return accent_color;
+}
+
+const char *theme_trim_sorting_meta (const char *name) {
+    const char *p = name;
+    while (isdigit((unsigned char) (*p))) {
+        p++;
+    }
+    if (*p != ')') {
+        return name;
+    }
+    p++;
+    while (*p == ' ' || *p == '\t') {
+        p++;
+    }
+    return p;
+}
+
+void theme_display_name (const char *in_name, char *out_name, size_t out_size) {
+    char work_name[256];
+    char *tmp;
+
+    snprintf(out_name, out_size, "%s", theme_trim_sorting_meta(in_name));
+
+    // remove extension(s), eg. .p8.png
+    while ((tmp = strrchr(out_name, '.')) != NULL) {
+        int length = strlen(tmp);
+        if (length > 2 && length <= 5) {
+            tmp[0] = '\0';
+        } else {
+            break;
+        }
+    }
+
+    // remove trailing parens (round and square)
+    snprintf(work_name, sizeof(work_name), "%s", out_name);
+    while ((tmp = strrchr(out_name, '(')) != NULL || (tmp = strrchr(out_name, '[')) != NULL) {
+        if (tmp == out_name) {
+            break;
+        }
+        tmp[0] = '\0';
+    }
+
+    // make sure we haven't nuked the entire name
+    if (out_name[0] == '\0') {
+        snprintf(out_name, out_size, "%s", work_name);
+    }
+
+    // remove trailing whitespace
+    tmp = out_name + strlen(out_name) - 1;
+    while (tmp > out_name && isspace((unsigned char) (*tmp))) {
+        tmp--;
+    }
+    tmp[1] = '\0';
 }

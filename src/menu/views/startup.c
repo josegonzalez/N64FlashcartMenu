@@ -67,6 +67,17 @@ void view_startup_init (menu_t *menu) {
     // Development aid: boot straight into a specific view so emulator-based
     // testing without input injection can screenshot any screen.
     menu->next_mode = DEV_INITIAL_MODE;
+#ifdef DEV_INITIAL_ROM
+#ifndef DEV_INITIAL_ROM_PATH
+#define DEV_INITIAL_ROM_PATH "/games/GoldenEye 007 (USA).z64"
+#endif
+    // Prime the ROM load screen through the history mechanism so no browser
+    // selection is required.
+    path_t *dev_rom_path = path_init(menu->storage_prefix, DEV_INITIAL_ROM_PATH);
+    bookkeeping_history_add(&menu->bookkeeping, dev_rom_path, NULL, BOOKKEEPING_TYPE_ROM);
+    path_free(dev_rom_path);
+    menu->load.load_history_id = 0;
+#endif
 #endif
 }
 

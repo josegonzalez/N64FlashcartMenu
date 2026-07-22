@@ -9,6 +9,7 @@
 #include "../sound.h"
 #include "../path.h"
 #include "../ui_components/constants.h"
+#include "../ui_components/theme.h"
 #include "utils/fs.h"
 #include "views.h"
 
@@ -1202,27 +1203,36 @@ static void draw (menu_t *menu, surface_t *d) {
         duration_str, strlen(duration_str)
     );
 
-    ui_components_actions_bar_text_draw(
-        STL_DEFAULT,
-        ALIGN_LEFT, VALIGN_TOP,
-        "A: %s\n"
-        "B: Exit\n",
-        audioplayer_is_playing() ? "Pause" : audioplayer_is_finished() ? "Play again" : "Play"
-    );
+    if (theme_is_nextui()) {
+        ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
+            { "A", audioplayer_is_playing() ? "PAUSE" : "PLAY" },
+        }, 1);
+        ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+            { "B", "BACK" },
+        }, 1);
+    } else {
+        ui_components_actions_bar_text_draw(
+            STL_DEFAULT,
+            ALIGN_LEFT, VALIGN_TOP,
+            "A: %s\n"
+            "B: Exit\n",
+            audioplayer_is_playing() ? "Pause" : audioplayer_is_finished() ? "Play again" : "Play"
+        );
 
-    ui_components_actions_bar_text_draw(
-        STL_DEFAULT,
-        ALIGN_CENTER, VALIGN_TOP,
-        "◀ Rewind | Fast forward ▶\n"
-        "▲ Prev track | Next track ▼\n"
-    );
+        ui_components_actions_bar_text_draw(
+            STL_DEFAULT,
+            ALIGN_CENTER, VALIGN_TOP,
+            "◀ Rewind | Fast forward ▶\n"
+            "▲ Prev track | Next track ▼\n"
+        );
 
-    ui_components_actions_bar_text_draw(
-        STL_DEFAULT,
-        ALIGN_RIGHT, VALIGN_TOP,
-        "R: %s\n",
-        playback_mode_name[playback_mode]
-    );
+        ui_components_actions_bar_text_draw(
+            STL_DEFAULT,
+            ALIGN_RIGHT, VALIGN_TOP,
+            "R: %s\n",
+            playback_mode_name[playback_mode]
+        );
+    }
 
     rdpq_detach_show();
 }

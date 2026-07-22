@@ -36,4 +36,26 @@ bool theme_is_nextui (void);
 /** @brief Get the accent color used by NextUI chrome pills. */
 color_t theme_accent_color (void);
 
+/**
+ * @brief Skip a leading `N) ` ordering prefix, mirroring NextUI's
+ *        trimSortingMeta.
+ *
+ * @param name The raw name.
+ * @return Pointer into name past the prefix (or name itself when absent).
+ */
+const char *theme_trim_sorting_meta (const char *name);
+
+/**
+ * @brief Compute the cleaned-up display name used by the NextUI theme.
+ *
+ * Mirrors NextUI's getDisplayName: hides a leading `N) ` ordering prefix,
+ * strips one to four character file extensions, removes trailing
+ * parenthesized or bracketed tag groups, and trims trailing whitespace.
+ *
+ * @param in_name The raw name.
+ * @param out_name Output buffer for the cleaned name.
+ * @param out_size Size of the output buffer.
+ */
+void theme_display_name (const char *in_name, char *out_name, size_t out_size);
+
 #endif /* COMPONENTS_THEME_H__ */

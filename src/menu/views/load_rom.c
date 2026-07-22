@@ -6,6 +6,7 @@
 #include "boot/boot.h"
 #include "utils/fs.h"
 #include "../ui_components/constants.h"
+#include "../ui_components/theme.h"
 #include "views.h"
 #include <string.h>
 
@@ -912,72 +913,140 @@ static void draw (menu_t *menu, surface_t *d) {
 #endif
         ui_components_layout_draw();
 
-        ui_components_main_text_draw(
-            STL_DEFAULT,
-            ALIGN_CENTER, VALIGN_TOP,
-            "%s\n"
-            "%.20s\n",
-            rom_filename,
-            menu->load.rom_info.title
-        );
+        if (theme_is_nextui()) {
+            char clean_name[256];
+            theme_display_name(rom_filename, clean_name, sizeof(clean_name));
+            ui_components_nextui_title_pill_draw(false, clean_name);
 
-        ui_components_main_text_draw(
-            STL_DEFAULT,
-            ALIGN_LEFT, VALIGN_TOP,
-            "\n\n\n\t%s\n",
-            format_rom_description(menu)
-            
-        );
+            // Values right-align against the art when it is shown.
+            float right_edge = VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING;
+            if (boxart && boxart->image) {
+                float scale_w = (float) (NEXTUI_ART_MAX_WIDTH) / boxart->image->width;
+                float scale_h = (float) (NEXTUI_ART_MAX_HEIGHT) / boxart->image->height;
+                float scale = (scale_w < scale_h) ? scale_w : scale_h;
+                right_edge = NEXTUI_ART_X1 - (boxart->image->width * scale) - (NEXTUI_BUTTON_MARGIN * 2);
+            }
 
-        ui_components_main_text_draw(
-            STL_DEFAULT,
-            ALIGN_LEFT, VALIGN_TOP,
-            "\n\n\n\n\n\n\n\n\n\n\n"
-            "Save type:\t\t%s\n"
-            "TV region:\t\t%s\n"
-            "\n"
-            "Expansion PAK:\t%s\n"
-            "Rumble PAK:\t\t%s\n"
-            "Transfer PAK:\t\t%s\n"
-            "\n"
-            "Datel Cheats:\t\t%s\n"
-            "Patches:\t\t\t%s\n"
-            "Clear RDRAM:\t\t%s\n"
-            ,
-            
-            format_rom_save_type(rom_info_get_save_type(&menu->load.rom_info), menu->load.rom_info.features.controller_pak),
-            format_rom_tv_type(rom_info_get_tv_type(&menu->load.rom_info), menu->load.rom_info.features.region_free),
-            format_rom_expansion_pak_info(menu->load.rom_info.features.expansion_pak),
-            format_rom_pak_feature_info(menu->load.rom_info.features.rumble_pak),
-            format_rom_pak_feature_info(menu->load.rom_info.features.transfer_pak),
-            format_boolean_type(menu->load.rom_info.settings.cheats_enabled),
-            format_boolean_type(menu->load.rom_info.settings.patches_enabled),
-            format_boolean_type(menu->load.rom_info.settings.clear_rdram_enabled)
-        );
+            float row_y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + (NEXTUI_BUTTON_MARGIN * 2);
+            ui_components_nextui_row_draw(row_y + (0 * 32), "Save type", format_rom_save_type(rom_info_get_save_type(&menu->load.rom_info), menu->load.rom_info.features.controller_pak), right_edge);
+            ui_components_nextui_row_draw(row_y + (1 * 32), "TV region", format_rom_tv_type(rom_info_get_tv_type(&menu->load.rom_info), menu->load.rom_info.features.region_free), right_edge);
+            ui_components_nextui_row_draw(row_y + (2 * 32), "Expansion PAK", format_rom_expansion_pak_info(menu->load.rom_info.features.expansion_pak), right_edge);
+            ui_components_nextui_row_draw(row_y + (3 * 32), "Rumble PAK", format_rom_pak_feature_info(menu->load.rom_info.features.rumble_pak), right_edge);
+            ui_components_nextui_row_draw(row_y + (4 * 32), "Transfer PAK", format_rom_pak_feature_info(menu->load.rom_info.features.transfer_pak), right_edge);
+            ui_components_nextui_row_draw(row_y + (5 * 32), "Datel Cheats", format_boolean_type(menu->load.rom_info.settings.cheats_enabled), right_edge);
+            ui_components_nextui_row_draw(row_y + (6 * 32), "Patches", format_boolean_type(menu->load.rom_info.settings.patches_enabled), right_edge);
+            ui_components_nextui_row_draw(row_y + (7 * 32), "Clear RDRAM", format_boolean_type(menu->load.rom_info.settings.clear_rdram_enabled), right_edge);
 
-        ui_components_actions_bar_text_draw(
-            STL_DEFAULT,
-            ALIGN_LEFT, VALIGN_TOP,
-            "A: Launch ROM\n"
-            "B: Back\n"
-        );
+            ui_components_nextui_pill_text_draw(
+                FNT_NEXTUI_SMALL, STL_GRAY,
+                NEXTUI_LIST_X + NEXTUI_BUTTON_MARGIN, row_y + (7.5 * 32),
+                right_edge - NEXTUI_LIST_X - NEXTUI_BUTTON_MARGIN, 48,
+                ALIGN_LEFT, format_rom_description(menu)
+            );
+        } else {
+            ui_components_main_text_draw(
+                STL_DEFAULT,
+                ALIGN_CENTER, VALIGN_TOP,
+                "%s\n"
+                "%.20s\n",
+                rom_filename,
+                menu->load.rom_info.title
+            );
 
-        ui_components_actions_bar_text_draw(
-            STL_DEFAULT,
-            ALIGN_CENTER, VALIGN_TOP,
-            "Start: Adv. Info\n"
-            "◀ Change game image ▶\n"
-        );
+            ui_components_main_text_draw(
+                STL_DEFAULT,
+                ALIGN_LEFT, VALIGN_TOP,
+                "\n\n\n\t%s\n",
+                format_rom_description(menu)
 
-        ui_components_actions_bar_text_draw(
-            STL_DEFAULT,
-            ALIGN_RIGHT, VALIGN_TOP,
-            "L|Z: Extra Info\n"
-            "R: Adv. Options\n"
-        );
+            );
+
+            ui_components_main_text_draw(
+                STL_DEFAULT,
+                ALIGN_LEFT, VALIGN_TOP,
+                "\n\n\n\n\n\n\n\n\n\n\n"
+                "Save type:\t\t%s\n"
+                "TV region:\t\t%s\n"
+                "\n"
+                "Expansion PAK:\t%s\n"
+                "Rumble PAK:\t\t%s\n"
+                "Transfer PAK:\t\t%s\n"
+                "\n"
+                "Datel Cheats:\t\t%s\n"
+                "Patches:\t\t\t%s\n"
+                "Clear RDRAM:\t\t%s\n"
+                ,
+
+                format_rom_save_type(rom_info_get_save_type(&menu->load.rom_info), menu->load.rom_info.features.controller_pak),
+                format_rom_tv_type(rom_info_get_tv_type(&menu->load.rom_info), menu->load.rom_info.features.region_free),
+                format_rom_expansion_pak_info(menu->load.rom_info.features.expansion_pak),
+                format_rom_pak_feature_info(menu->load.rom_info.features.rumble_pak),
+                format_rom_pak_feature_info(menu->load.rom_info.features.transfer_pak),
+                format_boolean_type(menu->load.rom_info.settings.cheats_enabled),
+                format_boolean_type(menu->load.rom_info.settings.patches_enabled),
+                format_boolean_type(menu->load.rom_info.settings.clear_rdram_enabled)
+            );
+        }
+
+        if (theme_is_nextui()) {
+            const char *image_hint = "Left / Right: change game image";
+            float image_hint_width = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, image_hint);
+            ui_components_nextui_pill_text_draw(
+                FNT_NEXTUI_SMALL, STL_GRAY,
+                VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING - image_hint_width, NEXTUI_HINT_Y - 34, 0, 30,
+                ALIGN_LEFT, image_hint
+            );
+            ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
+                { "START", "INFO" },
+                { "R", "OPTIONS" },
+            }, 2);
+            ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+                { "B", "BACK" },
+                { "A", "PLAY" },
+            }, 2);
+        } else {
+            ui_components_actions_bar_text_draw(
+                STL_DEFAULT,
+                ALIGN_LEFT, VALIGN_TOP,
+                "A: Launch ROM\n"
+                "B: Back\n"
+            );
+
+            ui_components_actions_bar_text_draw(
+                STL_DEFAULT,
+                ALIGN_CENTER, VALIGN_TOP,
+                "Start: Adv. Info\n"
+                "◀ Change game image ▶\n"
+            );
+
+            ui_components_actions_bar_text_draw(
+                STL_DEFAULT,
+                ALIGN_RIGHT, VALIGN_TOP,
+                "L|Z: Extra Info\n"
+                "R: Adv. Options\n"
+            );
+        }
 
         if (boxart != NULL) {
-            ui_components_boxart_draw(boxart);
+            if (theme_is_nextui()) {
+                if (boxart->image) {
+                    float scale_w = (float) (NEXTUI_ART_MAX_WIDTH) / boxart->image->width;
+                    float scale_h = (float) (NEXTUI_ART_MAX_HEIGHT) / boxart->image->height;
+                    float scale = (scale_w < scale_h) ? scale_w : scale_h;
+                    float draw_w = boxart->image->width * scale;
+                    float draw_h = boxart->image->height * scale;
+                    rdpq_mode_push();
+                        rdpq_set_mode_standard();
+                        rdpq_mode_filter(FILTER_BILINEAR);
+                        rdpq_tex_blit(boxart->image, NEXTUI_ART_X1 - draw_w, NEXTUI_ART_CENTER_Y - (draw_h / 2), &(rdpq_blitparms_t) {
+                            .scale_x = scale,
+                            .scale_y = scale,
+                        });
+                    rdpq_mode_pop();
+                }
+            } else {
+                ui_components_boxart_draw(boxart);
+            }
         }
 
         if (show_extra_info_message) {
