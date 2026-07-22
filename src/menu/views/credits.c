@@ -25,7 +25,7 @@ static void process (menu_t *menu) {
     } else if (menu->actions.back) {
         show_oss_lib_info_message = false;
         sound_play_effect(SFX_EXIT);
-        menu->next_mode = MENU_MODE_BROWSER; 
+        menu->next_mode = (menu->previous_mode == MENU_MODE_SETTINGS_EDITOR) ? MENU_MODE_SETTINGS_EDITOR : MENU_MODE_BROWSER;
     } else if (menu->actions.lz_context) {
         if (show_oss_lib_info_message) {
             show_oss_lib_info_message = false;

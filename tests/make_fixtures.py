@@ -87,6 +87,13 @@ def main():
         if color:
             make_art(os.path.join(MEDIA_DIR, f"{title}.png"), title, color, art_size)
 
+    # A subfolder with no art at all: the browser should show the folder
+    # placeholder glyph for it. Sorts before Homebrew, so it is the boot
+    # selection in captures.
+    demos_dir = os.path.join(GAMES_DIR, "Demos")
+    os.makedirs(demos_dir, exist_ok=True)
+    make_rom(os.path.join(demos_dir, "Tech Demo.z64"), "Tech Demo", "NTDE")
+
     # A subfolder with sidecar art in the parent's .media folder, matching
     # NextUI's folder art convention.
     homebrew_dir = os.path.join(GAMES_DIR, "Homebrew")

@@ -17,6 +17,7 @@
 #include "../png_decoder.h"
 #include "../rom_info.h"
 #include "constants.h"
+#include "theme.h"
 #include "utils/fs.h"
 
 #define ART_DEBOUNCE_FRAMES  (10)
@@ -31,6 +32,8 @@ typedef enum {
     ART_LOADED,  /**< Art ready to draw */
     ART_NONE,    /**< No art exists for the target */
 } art_state_t;
+
+static sprite_t *folder_icon = NULL;
 
 static art_state_t state = ART_IDLE;
 static char *target_dir = NULL;
@@ -290,7 +293,19 @@ void ui_components_browser_art_update (const char *storage_prefix, const char *d
     }
 }
 
+static bool folder_placeholder_active (void) {
+    return (state == ART_NONE) && (target_type == ENTRY_TYPE_DIR);
+}
+
 float ui_components_browser_art_width (void) {
+    if (folder_placeholder_active()) {
+        if (!folder_icon) {
+            folder_icon = sprite_load("rom:/menu/sprites/folder_icon.sprite");
+        }
+        // The icon draws centered in the art area; reserve up to its left edge.
+        return (NEXTUI_ART_MAX_WIDTH + folder_icon->width) / 2;
+    }
+
     if (state != ART_LOADED || !art || !art->image) {
         return 0;
     }
@@ -303,6 +318,18 @@ float ui_components_browser_art_width (void) {
 }
 
 void ui_components_browser_art_draw (void) {
+    if (folder_placeholder_active()) {
+        // Folders without art get a subtle folder glyph so the selection
+        // still reads as a directory at a glance.
+        if (!folder_icon) {
+            folder_icon = sprite_load("rom:/menu/sprites/folder_icon.sprite");
+        }
+        float x = NEXTUI_ART_X1 - ((NEXTUI_ART_MAX_WIDTH + folder_icon->width) / 2);
+        float y = NEXTUI_ART_CENTER_Y - (folder_icon->height / 2);
+        ui_components_nextui_tinted_sprite_draw(folder_icon, x, y, 1.0f, theme_accent_color());
+        return;
+    }
+
     if (state != ART_LOADED || !art || !art->image) {
         return;
     }
