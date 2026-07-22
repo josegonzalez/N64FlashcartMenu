@@ -188,12 +188,21 @@ static void nextui_file_list_draw(entry_t *list, int entries, int selected) {
             }
             float pill_width = text_width + (NEXTUI_BUTTON_PADDING * 2);
             ui_components_nextui_pill_draw(NEXTUI_LIST_X, y, pill_width, NEXTUI_PILL_HEIGHT, NEXTUI_PILL_COLOR);
-            ui_components_nextui_pill_text_draw(
-                FNT_NEXTUI_SMALL, STL_BLACK,
-                NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y,
-                clamped ? available_width : 0, NEXTUI_PILL_HEIGHT,
-                ALIGN_LEFT, display_name
-            );
+            if (clamped) {
+                ui_components_nextui_marquee_text_draw(
+                    FNT_NEXTUI_SMALL, STL_BLACK,
+                    NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y,
+                    available_width, NEXTUI_PILL_HEIGHT,
+                    display_name
+                );
+            } else {
+                ui_components_nextui_pill_text_draw(
+                    FNT_NEXTUI_SMALL, STL_BLACK,
+                    NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y,
+                    0, NEXTUI_PILL_HEIGHT,
+                    ALIGN_LEFT, display_name
+                );
+            }
         } else {
             menu_font_style_t style = (entry->type == ENTRY_TYPE_OTHER) ? STL_GRAY : STL_DEFAULT;
             ui_components_nextui_pill_text_draw(

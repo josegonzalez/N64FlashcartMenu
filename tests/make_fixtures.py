@@ -88,6 +88,12 @@ def main():
         if color:
             make_art(os.path.join(MEDIA_DIR, f"{title}.png"), title, color, art_size)
 
+    # A folder whose display name overflows the row: the selected-row
+    # marquee should scroll it. Sorts first, so it is the boot selection.
+    marquee_dir = os.path.join(GAMES_DIR, "A Longer Folder Name For Marquee Testing")
+    os.makedirs(marquee_dir, exist_ok=True)
+    make_rom(os.path.join(marquee_dir, "Placeholder.z64"), "Placeholder", "NPHE")
+
     # A subfolder with no art at all: the browser should show the folder
     # placeholder glyph for it. Sorts before Homebrew, so it is the boot
     # selection in captures.
