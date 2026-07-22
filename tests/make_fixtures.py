@@ -151,6 +151,7 @@ def main():
         f.write("theme=nextui\n")
         f.write("first_run=false\n")
         f.write("default_directory=/\n")
+        f.write("show_only_supported_files=true\n")
 
     print(f"fixtures written to {FIXTURES_DIR}")
 

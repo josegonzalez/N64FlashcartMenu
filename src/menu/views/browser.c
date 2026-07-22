@@ -331,6 +331,35 @@ static bool load_archive (menu_t *menu) {
     return false;
 }
 
+static entry_type_t entry_type_from_name (char *name, bool is_directory) {
+    if (is_directory) {
+        return ENTRY_TYPE_DIR;
+    } else if (file_has_extensions(name, n64_rom_extensions)) {
+        return ENTRY_TYPE_ROM;
+    } else if (file_has_extensions(name, disk_extensions)) {
+        return ENTRY_TYPE_DISK;
+    } else if (file_has_extensions(name, patch_extensions)) {
+        return ENTRY_TYPE_ROM_PATCH;
+    } else if (file_has_extensions(name, cheat_extensions)) {
+        return ENTRY_TYPE_ROM_CHEAT;
+    } else if (file_has_extensions(name, emulator_extensions)) {
+        return ENTRY_TYPE_EMULATOR;
+    } else if (file_has_extensions(name, save_extensions)) {
+        return ENTRY_TYPE_SAVE;
+    } else if (file_has_extensions(name, image_extensions)) {
+        return ENTRY_TYPE_IMAGE;
+    } else if (file_has_extensions(name, text_extensions)) {
+        return ENTRY_TYPE_TEXT;
+    } else if (file_has_extensions(name, music_extensions)) {
+        return ENTRY_TYPE_MUSIC;
+    } else if (file_has_extensions(name, archive_extensions)) {
+        return ENTRY_TYPE_ARCHIVE;
+    } else if (file_has_extensions(name, rom_meta_extensions)) {
+        return ENTRY_TYPE_ROM_META;
+    }
+    return ENTRY_TYPE_OTHER;
+}
+
 static bool bookkeeping_list_has_items (bookkeeping_item_t *items, int count) {
     for (int i = 0; i < count; i++) {
         if ((items[i].bookkeeping_type != BOOKKEEPING_TYPE_EMPTY) && path_has_value(items[i].primary_path)) {
@@ -403,6 +432,12 @@ static bool load_directory (menu_t *menu) {
             path_pop(path);
         }
 
+        entry_type_t entry_type = entry_type_from_name(info.d_name, info.d_type == DT_DIR);
+
+        if (menu->settings.show_only_supported_files && (entry_type == ENTRY_TYPE_OTHER)) {
+            hide = true;
+        }
+
         if (!hide) {
             if (!is_memory_expanded() && menu->browser.entries >= DIRECTORY_MAX_ENTRIES_JUMPER_PAK) {
                 path_free(path);
@@ -426,33 +461,7 @@ static bool load_directory (menu_t *menu) {
                 return true;
             }
 
-            if (info.d_type == DT_DIR) {
-                entry->type = ENTRY_TYPE_DIR;
-            } else if (file_has_extensions(entry->name, n64_rom_extensions)) {
-                entry->type = ENTRY_TYPE_ROM;
-            } else if (file_has_extensions(entry->name, disk_extensions)) {
-                entry->type = ENTRY_TYPE_DISK;
-            } else if (file_has_extensions(entry->name, patch_extensions)) {
-                entry->type = ENTRY_TYPE_ROM_PATCH;
-            } else if (file_has_extensions(entry->name, cheat_extensions)) {
-                entry->type = ENTRY_TYPE_ROM_CHEAT;
-            } else if (file_has_extensions(entry->name, emulator_extensions)) {
-                entry->type = ENTRY_TYPE_EMULATOR;
-            } else if (file_has_extensions(entry->name, save_extensions)) {
-                entry->type = ENTRY_TYPE_SAVE;
-            } else if (file_has_extensions(entry->name, image_extensions)) {
-                entry->type = ENTRY_TYPE_IMAGE;
-            } else if (file_has_extensions(entry->name, text_extensions)) {
-                entry->type = ENTRY_TYPE_TEXT;
-            } else if (file_has_extensions(entry->name, music_extensions)) {
-                entry->type = ENTRY_TYPE_MUSIC;
-            } else if (file_has_extensions(entry->name, archive_extensions)) {
-                entry->type = ENTRY_TYPE_ARCHIVE;
-            } else if (file_has_extensions(entry->name, rom_meta_extensions)) {
-                entry->type = ENTRY_TYPE_ROM_META;
-            } else {
-                entry->type = ENTRY_TYPE_OTHER;
-            }
+            entry->type = entry_type;
 
             entry->size = info.d_size;
             entry->index = menu->browser.entries;
