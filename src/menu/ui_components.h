@@ -502,6 +502,23 @@ float ui_components_nextui_text_width (menu_font_type_t font, const char *text);
 void ui_components_nextui_pill_text_draw (menu_font_type_t font, menu_font_style_t style, float x, float y, float w, float h, rdpq_align_t align, const char *text);
 
 /**
+ * @brief Draw a single line of text that marquee-scrolls when it overflows.
+ *
+ * Text fitting within the box draws normally; longer text scrolls
+ * horizontally NextUI-style (hold, scroll to the end, hold, restart). Only
+ * one marquee is tracked at a time, which matches one selected row per view.
+ *
+ * @param font The font to draw with.
+ * @param style The font style.
+ * @param x Left coordinate of the text box.
+ * @param y Top coordinate of the text box.
+ * @param w Width of the visible text box.
+ * @param h Height of the text box.
+ * @param text The text to draw.
+ */
+void ui_components_nextui_marquee_text_draw (menu_font_type_t font, menu_font_style_t style, float x, float y, float w, float h, const char *text);
+
+/**
  * @brief Draw a button glyph (white circle with letter, or white mini pill for longer names).
  *
  * @param x Left coordinate.
