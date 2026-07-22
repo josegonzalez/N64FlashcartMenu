@@ -686,7 +686,7 @@ static void draw_nextui (menu_t *menu, surface_t *d) {
     ui_components_browser_art_draw();
 
     float options_width = ui_components_nextui_hint_group_draw_top(true, (ui_components_nextui_hint_t []) {
-        { "R", "OPTIONS" },
+        { "START", "SETTINGS" },
     }, 1);
 
     float art_width = ui_components_browser_art_width();
@@ -698,7 +698,7 @@ static void draw_nextui (menu_t *menu, surface_t *d) {
     ui_components_file_list_draw(menu->browser.list, menu->browser.entries, menu->browser.selected);
 
     ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
-        { "START", "SETTINGS" },
+        { "R", "OPTIONS" },
     }, 1);
 
     const char *action = NULL;
