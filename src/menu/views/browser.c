@@ -812,7 +812,7 @@ static void process (menu_t *menu) {
             menu->storage_prefix,
             path_get(menu->browser.directory),
             menu->browser.entry ? menu->browser.entry->name : NULL,
-            menu->browser.entry && ((menu->browser.entry->type == ENTRY_TYPE_ROM) || (menu->browser.entry->type == ENTRY_TYPE_DISK))
+            menu->browser.entry ? menu->browser.entry->type : ENTRY_TYPE_OTHER
         );
 
         if (menu->next_mode != MENU_MODE_BROWSER) {

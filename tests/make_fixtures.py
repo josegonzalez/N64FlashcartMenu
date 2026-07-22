@@ -87,6 +87,13 @@ def main():
         if color:
             make_art(os.path.join(MEDIA_DIR, f"{title}.png"), title, color, art_size)
 
+    # A subfolder with sidecar art in the parent's .media folder, matching
+    # NextUI's folder art convention.
+    homebrew_dir = os.path.join(GAMES_DIR, "Homebrew")
+    os.makedirs(homebrew_dir, exist_ok=True)
+    make_rom(os.path.join(homebrew_dir, "N64brew Demo.z64"), "N64brew Demo", "NBDE")
+    make_art(os.path.join(MEDIA_DIR, "Homebrew.png"), "Homebrew", "#37474F", (280, 200))
+
     make_background(os.path.join(MEDIA_DIR, "bg.png"))
 
     # Metadata-scheme fallback art for Super Mario 64 (game code NSME).

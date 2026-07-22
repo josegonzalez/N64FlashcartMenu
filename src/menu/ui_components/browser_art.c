@@ -35,6 +35,7 @@ typedef enum {
 static art_state_t state = ART_IDLE;
 static char *target_dir = NULL;
 static char *target_name = NULL;
+static entry_type_t target_type = ENTRY_TYPE_OTHER;
 static int debounce = 0;
 static int retries = 0;
 static component_boxart_t *art = NULL;
@@ -47,11 +48,12 @@ static void art_free (void) {
     }
 }
 
-static void set_target (const char *dir, const char *name) {
+static void set_target (const char *dir, const char *name, entry_type_t type) {
     free(target_dir);
     free(target_name);
     target_dir = dir ? strdup(dir) : NULL;
     target_name = name ? strdup(name) : NULL;
+    target_type = type;
 }
 
 static bool target_matches (const char *dir, const char *name) {
@@ -99,6 +101,12 @@ static void start_load (void) {
         return;
     }
     path_free(path);
+
+    // Directories have no ROM header, so there is no metadata fallback.
+    if (target_type == ENTRY_TYPE_DIR) {
+        state = ART_NONE;
+        return;
+    }
 
     // Fall back to the metadata scheme, which needs the game code from the ROM header.
     char game_code[4];
@@ -168,17 +176,21 @@ static void bg_update (const char *dir) {
     }
 }
 
-void ui_components_browser_art_update (const char *storage_prefix, const char *dir, const char *name, bool is_rom) {
+void ui_components_browser_art_update (const char *storage_prefix, const char *dir, const char *name, entry_type_t type) {
     storage_prefix_cached = storage_prefix;
 
 #ifndef DEV_DISABLE_FOLDER_BG
     bg_update(dir);
 #endif
 
-    if (!dir || !name || !is_rom) {
+    // ROMs and disks resolve art via sidecar then metadata; directories are
+    // sidecar-only (NextUI keeps folder art in the parent's .media folder).
+    bool art_capable = (type == ENTRY_TYPE_ROM) || (type == ENTRY_TYPE_DISK) || (type == ENTRY_TYPE_DIR);
+
+    if (!dir || !name || !art_capable) {
         if (state != ART_IDLE) {
             art_free();
-            set_target(NULL, NULL);
+            set_target(NULL, NULL, ENTRY_TYPE_OTHER);
             state = ART_IDLE;
         }
         return;
@@ -189,7 +201,7 @@ void ui_components_browser_art_update (const char *storage_prefix, const char *d
         // directory); debounce only while actively scrolling.
         bool fresh = (target_name == NULL);
         art_free();
-        set_target(dir, name);
+        set_target(dir, name, type);
         state = ART_PENDING;
         debounce = fresh ? 2 : ART_DEBOUNCE_FRAMES;
         retries = 0;
@@ -252,6 +264,6 @@ void ui_components_browser_art_draw (void) {
 
 void ui_components_browser_art_reset (void) {
     art_free();
-    set_target(NULL, NULL);
+    set_target(NULL, NULL, ENTRY_TYPE_OTHER);
     state = ART_IDLE;
 }
