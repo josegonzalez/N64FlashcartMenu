@@ -8,6 +8,8 @@
 #include "../ui_components/constants.h"
 #include "../datel_codes.h"
 #include "../sound.h"
+#include "../ui_components/constants.h"
+#include "../ui_components/theme.h"
 #include "views.h"
 #include "utils/fs.h"
 
@@ -408,19 +410,30 @@ static void draw (menu_t *menu, surface_t *display) {
 
     cheat_code_list_draw(cheat_codes, MAX_CHEAT_CODES, item_selected);
 
-    ui_components_actions_bar_text_draw(
-        STL_DEFAULT,
-        ALIGN_LEFT, VALIGN_TOP,
-        "A: Apply to ROM\n"
-        "B: Back"
-    );
+    if (theme_is_nextui()) {
+        ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
+            { "Z", "SAVE" },
+            { "R", "OPTIONS" },
+        }, 2);
+        ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+            { "B", "BACK" },
+            { "A", "APPLY" },
+        }, 2);
+    } else {
+        ui_components_actions_bar_text_draw(
+            STL_DEFAULT,
+            ALIGN_LEFT, VALIGN_TOP,
+            "A: Apply to ROM\n"
+            "B: Back"
+        );
 
-    ui_components_actions_bar_text_draw(
-        STL_DEFAULT,
-        ALIGN_RIGHT, VALIGN_TOP,
-        "L|Z: Save changes\n"
-        "  R: Item options\n"
-    );
+        ui_components_actions_bar_text_draw(
+            STL_DEFAULT,
+            ALIGN_RIGHT, VALIGN_TOP,
+            "L|Z: Save changes\n"
+            "  R: Item options\n"
+        );
+    }
 
     ui_components_context_menu_draw(&options_context_menu);
 

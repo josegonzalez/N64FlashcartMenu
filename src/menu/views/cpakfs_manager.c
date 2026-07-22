@@ -1,6 +1,8 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <libdragon.h>
+#include "../ui_components/constants.h"
+#include "../ui_components/theme.h"
 #include "views.h"
 #include "../sound.h"
 #include "../fonts.h"
@@ -846,6 +848,28 @@ static void draw (menu_t *menu, surface_t *d) {
         style = STL_GRAY;
     }
 
+    if (theme_is_nextui()) {
+        ui_components_nextui_pill_text_draw(
+            FNT_NEXTUI_SMALL, STL_GRAY,
+            NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, NEXTUI_HINT_Y - 34, 0, 30,
+            ALIGN_LEFT, "Left / Right: change controller"
+        );
+        if (!corrupted_pak) {
+            ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
+                { "Z", "NOTE" },
+                { "R", "OPTIONS" },
+            }, 2);
+            ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+                { "B", "BACK" },
+                { "A", "BACKUP" },
+            }, 2);
+        } else {
+            ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+                { "B", "BACK" },
+                { "A", "FORMAT" },
+            }, 2);
+        }
+    } else {
     if (!corrupted_pak) {
 
         ui_components_actions_bar_text_draw(style,
@@ -871,6 +895,7 @@ static void draw (menu_t *menu, surface_t *d) {
         "\n"
         "◀ Change Controller ▶\n"
     );
+    }
 
     if (error_message_displayed) {
         ui_components_messagebox_draw(

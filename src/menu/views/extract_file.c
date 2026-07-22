@@ -4,6 +4,8 @@
 #include "../sound.h"
 
 #include "utils/fs.h"
+#include "../ui_components/constants.h"
+#include "../ui_components/theme.h"
 #include "views.h"
 
 static mz_zip_archive_file_stat st;
@@ -111,11 +113,24 @@ static void draw (menu_t *menu, surface_t *d) {
             );
         }
 
-        ui_components_actions_bar_text_draw(
-            STL_DEFAULT,
-            ALIGN_LEFT, VALIGN_TOP,
-            st.m_is_supported ? "A: Extract\nB: Exit" : "\nB: Exit"
-        );
+        if (theme_is_nextui()) {
+            if (st.m_is_supported) {
+                ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+                    { "B", "BACK" },
+                    { "A", "EXTRACT" },
+                }, 2);
+            } else {
+                ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+                    { "B", "BACK" },
+                }, 1);
+            }
+        } else {
+            ui_components_actions_bar_text_draw(
+                STL_DEFAULT,
+                ALIGN_LEFT, VALIGN_TOP,
+                st.m_is_supported ? "A: Extract\nB: Exit" : "\nB: Exit"
+            );
+        }
     }
 
     rdpq_detach_show();
