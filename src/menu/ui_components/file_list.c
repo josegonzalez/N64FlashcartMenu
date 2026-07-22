@@ -99,6 +99,10 @@ static void nextui_file_list_draw(entry_t *list, int entries, int selected) {
         entry_t *entry = &list[entry_index];
         float y = NEXTUI_LIST_Y + (row * NEXTUI_PILL_HEIGHT);
 
+        // NextUI-style clean name (extension and tags stripped); the raw
+        // filename is kept when cleaning would collide with another entry.
+        const char *display_name = entry->display_name ? entry->display_name : entry->name;
+
         float right_margin = nextui_right_margin;
         if ((row == 0) && (nextui_top_row_right_margin > right_margin)) {
             right_margin = nextui_top_row_right_margin;
@@ -110,7 +114,7 @@ static void nextui_file_list_draw(entry_t *list, int entries, int selected) {
         }
 
         if (entry_index == selected) {
-            float text_width = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, entry->name);
+            float text_width = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, display_name);
             bool clamped = (text_width > available_width);
             if (clamped) {
                 text_width = available_width;
@@ -121,7 +125,7 @@ static void nextui_file_list_draw(entry_t *list, int entries, int selected) {
                 FNT_NEXTUI_SMALL, STL_BLACK,
                 NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y,
                 clamped ? available_width : 0, NEXTUI_PILL_HEIGHT,
-                ALIGN_LEFT, entry->name
+                ALIGN_LEFT, display_name
             );
         } else {
             menu_font_style_t style = (entry->type == ENTRY_TYPE_OTHER) ? STL_GRAY : STL_DEFAULT;
@@ -129,7 +133,7 @@ static void nextui_file_list_draw(entry_t *list, int entries, int selected) {
                 FNT_NEXTUI_SMALL, style,
                 NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y,
                 available_width, NEXTUI_PILL_HEIGHT,
-                ALIGN_LEFT, entry->name
+                ALIGN_LEFT, display_name
             );
         }
     }

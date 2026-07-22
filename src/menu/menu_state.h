@@ -74,6 +74,10 @@ typedef struct {
     entry_type_t type;
     int64_t size;
     int32_t index;
+    /** @brief Cleaned-up name shown by the NextUI theme (extension and
+     *         trailing tags removed). NULL when the raw name must be shown,
+     *         e.g. when cleaning would collide with another entry. */
+    char *display_name;
 } entry_t;
 
 typedef struct {
