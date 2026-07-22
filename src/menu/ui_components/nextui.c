@@ -49,7 +49,7 @@ static void tinted_blit_mode (color_t color) {
 void ui_components_nextui_pill_draw (float x, float y, float w, float h, color_t color) {
     sprites_load();
 
-    sprite_t *cap = (h >= (NEXTUI_PILL_HEIGHT + NEXTUI_SETTINGS_ROW_HEIGHT) / 2) ? pill_cap_60 : pill_cap_40;
+    sprite_t *cap = (h >= 50) ? pill_cap_60 : pill_cap_40;
     float cap_w = cap->width;
     float cap_h = cap->height;
     float scale = h / cap_h;
@@ -110,23 +110,29 @@ void ui_components_nextui_pill_text_draw (menu_font_type_t font, menu_font_style
 void ui_components_nextui_button_glyph_draw (float x, float y, const char *button) {
     sprites_load();
 
+    // Glyph text draws unbounded (width 0) and manually centered: a text box
+    // sized to the glyph is too tight for the wrap machinery and drops the
+    // text entirely. The full row height keeps the vertical center aligned
+    // with the circle / mini pill.
     if (strlen(button) > 1) {
         float text_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, button);
         float pill_w = text_w + (NEXTUI_BUTTON_PADDING * 2);
         float pill_y = y + ((NEXTUI_PILL_HEIGHT - NEXTUI_BUTTON_SIZE) / 2);
         ui_components_nextui_pill_draw(x, pill_y, pill_w, NEXTUI_BUTTON_SIZE, NEXTUI_PILL_COLOR);
-        ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_BLACK, x, pill_y, pill_w, NEXTUI_BUTTON_SIZE, ALIGN_CENTER, button);
+        ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_BLACK, x + ((pill_w - text_w) / 2), y, 0, NEXTUI_PILL_HEIGHT, ALIGN_LEFT, button);
         return;
     }
 
     float circle_y = y + ((NEXTUI_PILL_HEIGHT - NEXTUI_BUTTON_SIZE) / 2);
+    float circle_scale = (float) (NEXTUI_BUTTON_SIZE) / btn_circle_40->width;
 
     rdpq_mode_push();
         tinted_blit_mode(NEXTUI_PILL_COLOR);
-        rdpq_sprite_blit(btn_circle_40, x, circle_y, &(rdpq_blitparms_t) {});
+        rdpq_sprite_blit(btn_circle_40, x, circle_y, &(rdpq_blitparms_t) { .scale_x = circle_scale, .scale_y = circle_scale });
     rdpq_mode_pop();
 
-    ui_components_nextui_pill_text_draw(FNT_NEXTUI_MEDIUM, STL_BLACK, x, circle_y, NEXTUI_BUTTON_SIZE, NEXTUI_BUTTON_SIZE, ALIGN_CENTER, button);
+    float letter_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, button);
+    ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_BLACK, x + ((NEXTUI_BUTTON_SIZE - letter_w) / 2), y, 0, NEXTUI_PILL_HEIGHT, ALIGN_LEFT, button);
 }
 
 static float button_glyph_width (const char *button) {
@@ -142,7 +148,7 @@ static float hint_group_draw_at (bool align_right, float y, const ui_components_
         width += button_glyph_width(hints[i].button);
         if (hints[i].label && hints[i].label[0]) {
             width += NEXTUI_BUTTON_MARGIN;
-            width += ui_components_nextui_text_width(FNT_NEXTUI_MEDIUM, hints[i].label);
+            width += ui_components_nextui_text_width(FNT_NEXTUI_SMALL, hints[i].label);
         }
         width += (i == (count - 1)) ? NEXTUI_BUTTON_PADDING : (NEXTUI_BUTTON_MARGIN * 2);
     }
@@ -157,8 +163,8 @@ static float hint_group_draw_at (bool align_right, float y, const ui_components_
         cursor += button_glyph_width(hints[i].button);
         if (hints[i].label && hints[i].label[0]) {
             cursor += NEXTUI_BUTTON_MARGIN;
-            float label_w = ui_components_nextui_text_width(FNT_NEXTUI_MEDIUM, hints[i].label);
-            ui_components_nextui_pill_text_draw(FNT_NEXTUI_MEDIUM, STL_DEFAULT, cursor, y, 0, NEXTUI_PILL_HEIGHT, ALIGN_LEFT, hints[i].label);
+            float label_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, hints[i].label);
+            ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_DEFAULT, cursor, y, 0, NEXTUI_PILL_HEIGHT, ALIGN_LEFT, hints[i].label);
             cursor += label_w;
         }
         cursor += (NEXTUI_BUTTON_MARGIN * 2);
@@ -176,13 +182,13 @@ float ui_components_nextui_hint_group_draw_top (bool align_right, const ui_compo
 }
 
 float ui_components_nextui_title_pill_draw (bool align_right, const char *text) {
-    float text_w = ui_components_nextui_text_width(FNT_NEXTUI_MEDIUM, text);
+    float text_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, text);
     float width = text_w + (NEXTUI_BUTTON_PADDING * 2);
     float x = align_right ? (VISIBLE_AREA_X1 - width) : NEXTUI_LIST_X;
     float y = VISIBLE_AREA_Y0;
 
     ui_components_nextui_pill_draw(x, y, width, NEXTUI_PILL_HEIGHT, theme_accent_color());
-    ui_components_nextui_pill_text_draw(FNT_NEXTUI_MEDIUM, STL_DEFAULT, x + NEXTUI_BUTTON_PADDING, y, 0, NEXTUI_PILL_HEIGHT, ALIGN_LEFT, text);
+    ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_DEFAULT, x + NEXTUI_BUTTON_PADDING, y, 0, NEXTUI_PILL_HEIGHT, ALIGN_LEFT, text);
 
     return width;
 }

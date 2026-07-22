@@ -381,15 +381,15 @@
  */
 
 /** @brief Height of a list row and of chrome pills (pixels). */
-#define NEXTUI_PILL_HEIGHT              (60)
+#define NEXTUI_PILL_HEIGHT              (40)
 /** @brief Diameter of a button glyph circle (pixels). */
-#define NEXTUI_BUTTON_SIZE              (40)
+#define NEXTUI_BUTTON_SIZE              (28)
 /** @brief Small gap unit between pill contents (pixels). */
 #define NEXTUI_BUTTON_MARGIN            (10)
 /** @brief Horizontal text inset inside pills (pixels). */
 #define NEXTUI_BUTTON_PADDING           (24)
 /** @brief Number of visible list rows. */
-#define NEXTUI_ROW_COUNT                (6)
+#define NEXTUI_ROW_COUNT                (9)
 /** @brief Y coordinate of the first list row. */
 #define NEXTUI_LIST_Y                   (VISIBLE_AREA_Y0)
 /** @brief X coordinate of the list rows. */
