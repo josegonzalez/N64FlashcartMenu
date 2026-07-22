@@ -94,6 +94,10 @@ def main():
     make_rom(os.path.join(homebrew_dir, "N64brew Demo.z64"), "N64brew Demo", "NBDE")
     make_art(os.path.join(MEDIA_DIR, "Homebrew.png"), "Homebrew", "#37474F", (280, 200))
 
+    # Note: .media/Homebrew.sprite is a checked-in fixture generated with
+    # libdragon's mksprite (--format RGBA16 --compress 1) from a visually
+    # distinct source image; it must take priority over Homebrew.png.
+
     make_background(os.path.join(MEDIA_DIR, "bg.png"))
 
     # Metadata-scheme fallback art for Super Mario 64 (game code NSME).

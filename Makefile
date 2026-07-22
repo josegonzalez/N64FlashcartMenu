@@ -68,6 +68,7 @@ SRCS = \
 	menu/ui_components/context_menu.c \
 	menu/ui_components/file_info.c \
 	menu/ui_components/file_list.c \
+	menu/ui_components/image_cache.c \
 	menu/ui_components/nextui.c \
 	menu/ui_components/tabs.c \
 	menu/ui_components/theme.c \

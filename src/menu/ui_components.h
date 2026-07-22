@@ -317,7 +317,30 @@ void ui_components_context_menu_draw(component_context_menu_t *cm);
 typedef struct {
     bool loading; /**< Flag to indicate if the box art is loading */
     surface_t *image; /**< Pointer to the box art image */
+    sprite_t *sprite; /**< When set, the image surface's pixels belong to this sprite */
+    char *source_path; /**< Source PNG path kept while loading, for the cache write-back */
 } component_boxart_t;
+
+/**
+ * @brief Load a previously cached decode of a PNG image.
+ *
+ * Reads `<source_path>.cache` when it exists and still matches the source
+ * file's size.
+ *
+ * @param source_path Path to the source PNG file.
+ * @param max_width Maximum accepted image width.
+ * @param max_height Maximum accepted image height.
+ * @return Decoded image surface, or NULL when no valid cache exists.
+ */
+surface_t *ui_components_image_cache_load (const char *source_path, int max_width, int max_height);
+
+/**
+ * @brief Cache a decoded PNG image next to its source file (best effort).
+ *
+ * @param source_path Path to the source PNG file.
+ * @param image Decoded image surface.
+ */
+void ui_components_image_cache_store (const char *source_path, surface_t *image);
 
 /**
  * @brief Initialize the box art component.

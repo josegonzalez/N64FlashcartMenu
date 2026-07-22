@@ -63,7 +63,7 @@ static bool target_matches (const char *dir, const char *name) {
     return (strcmp(target_dir, dir) == 0) && (strcmp(target_name, name) == 0);
 }
 
-static path_t *sidecar_path (void) {
+static path_t *sidecar_path (const char *extension) {
     path_t *path = path_init(target_dir, MEDIA_DIRECTORY);
 
     char *name = strdup(target_name);
@@ -73,7 +73,7 @@ static path_t *sidecar_path (void) {
     }
 
     char filename[300];
-    snprintf(filename, sizeof(filename), "%s.png", name);
+    snprintf(filename, sizeof(filename), "%s%s", name, extension);
     free(name);
 
     path_push(path, filename);
@@ -81,8 +81,59 @@ static path_t *sidecar_path (void) {
     return path;
 }
 
+/**
+ * @brief Check that a contiguous allocation of the given size would succeed.
+ *
+ * sprite_load hard-asserts on allocation failure, so probe first and skip
+ * the sprite gracefully under memory pressure.
+ */
+static bool memory_probe (size_t size) {
+    void *probe = malloc(size);
+    if (!probe) {
+        return false;
+    }
+    free(probe);
+    return true;
+}
+
+/** @brief Rough upper bound of RAM needed to load an art sprite. */
+#define ART_SPRITE_MEMORY_BUDGET (512 * 1024)
+/** @brief Reject suspiciously large art sprite files. */
+#define ART_SPRITE_MAX_FILE_SIZE (1 * 1024 * 1024)
+
+static bool try_sidecar_sprite (void) {
+    path_t *path = sidecar_path(".sprite");
+    bool loaded = false;
+
+    if (file_exists(path_get(path))) {
+        int64_t file_size = file_get_size(path_get(path));
+        if (file_size > 0 && file_size <= ART_SPRITE_MAX_FILE_SIZE && memory_probe(ART_SPRITE_MEMORY_BUDGET)) {
+            component_boxart_t *b = calloc(1, sizeof(component_boxart_t));
+            if (b) {
+                b->sprite = sprite_load(path_get(path));
+                b->image = malloc(sizeof(surface_t));
+                if (b->sprite && b->image) {
+                    *b->image = sprite_get_pixels(b->sprite);
+                    art = b;
+                    loaded = true;
+                } else {
+                    ui_components_boxart_free(b);
+                }
+            }
+        }
+    }
+
+    path_free(path);
+    return loaded;
+}
+
 static void start_load (void) {
-    path_t *path = sidecar_path();
+    if (try_sidecar_sprite()) {
+        state = ART_LOADED;
+        return;
+    }
+
+    path_t *path = sidecar_path(".png");
     bool sidecar_exists = file_exists(path_get(path));
 
     if (sidecar_exists) {
@@ -132,7 +183,14 @@ static bool bg_pending = false;
 static int bg_debounce = 0;
 
 static void bg_decoder_callback (png_err_t err, surface_t *image, void *data) {
+    char *source_path = (char *) (data);
     bg_loading = false;
+    if (image && source_path) {
+        // Cache before handing the image over: the background component
+        // darkens it in place, and the cache must hold clean pixels.
+        ui_components_image_cache_store(source_path, image);
+    }
+    free(source_path);
     // A NULL image (decode error) clears the override, falling back to the
     // global background.
     ui_components_background_set_override(image);
@@ -160,12 +218,18 @@ static void bg_update (const char *dir) {
         path_push(path, "bg.png");
 
         if (file_exists(path_get(path))) {
-            png_err_t err = png_decoder_start(path_get(path), DISPLAY_WIDTH, DISPLAY_HEIGHT, bg_decoder_callback, NULL);
-            if (err == PNG_OK) {
-                bg_loading = true;
+            surface_t *cached = ui_components_image_cache_load(path_get(path), DISPLAY_WIDTH, DISPLAY_HEIGHT);
+            if (cached) {
+                ui_components_background_set_override(cached);
                 bg_pending = false;
             } else {
-                bg_debounce = ART_RETRY_FRAMES;
+                png_err_t err = png_decoder_start(path_get(path), DISPLAY_WIDTH, DISPLAY_HEIGHT, bg_decoder_callback, strdup(path_get(path)));
+                if (err == PNG_OK) {
+                    bg_loading = true;
+                    bg_pending = false;
+                } else {
+                    bg_debounce = ART_RETRY_FRAMES;
+                }
             }
         } else {
             ui_components_background_set_override(NULL);
@@ -255,10 +319,18 @@ void ui_components_browser_art_draw (void) {
     rdpq_mode_push();
         rdpq_set_mode_standard();
         rdpq_mode_filter(FILTER_BILINEAR);
-        rdpq_tex_blit(art->image, x, y, &(rdpq_blitparms_t) {
-            .scale_x = scale,
-            .scale_y = scale,
-        });
+        if (art->sprite) {
+            // Sprite blitting handles paletted formats (TLUT upload) too.
+            rdpq_sprite_blit(art->sprite, x, y, &(rdpq_blitparms_t) {
+                .scale_x = scale,
+                .scale_y = scale,
+            });
+        } else {
+            rdpq_tex_blit(art->image, x, y, &(rdpq_blitparms_t) {
+                .scale_x = scale,
+                .scale_y = scale,
+            });
+        }
     rdpq_mode_pop();
 }
 
