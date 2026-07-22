@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Generate test fixtures for emulator (ares) testing of the menu.
+
+Creates fake N64 ROM files with valid headers, sidecar box art, a per-folder
+background, and menu config files under tests/fixtures/. The fixtures are
+baked into the ROM filesystem with `TEST_FS=1 make`, where the emulator
+storage fallback (rom:/) makes them visible to the file browser.
+
+Requires ImageMagick (`magick`) for the PNG generation.
+"""
+
+import os
+import struct
+import subprocess
+
+FIXTURES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
+FONT_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "fonts", "BPreplayBold.ttf")
+GAMES_DIR = os.path.join(FIXTURES_DIR, "games")
+MEDIA_DIR = os.path.join(GAMES_DIR, ".media")
+MENU_DIR = os.path.join(FIXTURES_DIR, "menu")
+
+Z64_MAGIC = 0x80371240
+
+# (filename, game code, sidecar art color, art size)
+# Art must fit within the browser art decode limit (288x288).
+ROMS = [
+    ("Banjo-Kazooie (USA)", "NBKE", "#2E7D32", (216, 288)),
+    ("Donkey Kong 64 (USA)", "NDOE", None, None),
+    ("F-Zero X (USA)", "NFZE", None, None),
+    ("GoldenEye 007 (USA)", "NGEE", "#B71C1C", (280, 200)),
+    ("Mario Kart 64 (USA)", "NKTE", "#1565C0", (280, 200)),
+    ("Perfect Dark (USA)", "NPDE", None, None),
+    ("Star Fox 64 (USA)", "NFXE", None, None),
+    ("Super Mario 64 (USA)", "NSME", None, None),  # metadata fallback art instead
+    ("The Legend of Zelda - Ocarina of Time (USA)", "CZLE", "#6A1B9A", (216, 288)),
+    ("Wave Race 64 (USA)", "NWRE", None, None),
+]
+
+
+def make_rom(path, title, game_code):
+    header = bytearray(4096)
+    struct.pack_into(">I", header, 0x00, Z64_MAGIC)
+    encoded_title = title.encode("ascii", "replace")[:20].ljust(20, b" ")
+    header[0x20:0x34] = encoded_title
+    header[0x3B:0x3F] = game_code.encode("ascii")
+    header[0x3F] = 0
+    with open(path, "wb") as f:
+        f.write(header)
+
+
+def make_art(path, label, color, size):
+    subprocess.run([
+        "magick",
+        "-size", f"{size[0]}x{size[1]}",
+        f"gradient:{color}-black",
+        "-fill", "white",
+        "-gravity", "center",
+        "-font", FONT_PATH,
+        "-pointsize", "28",
+        "-annotate", "0", label.replace(" ", "\n", 1),
+        path,
+    ], check=True)
+
+
+def make_background(path):
+    subprocess.run([
+        "magick",
+        "-size", "640x480",
+        "gradient:#0D1B2A-#1B263B",
+        "-fill", "#33415C",
+        "-draw", "circle 520,120 620,120",
+        "-fill", "#22303F",
+        "-draw", "circle 140,400 260,400",
+        path,
+    ], check=True)
+
+
+def main():
+    os.makedirs(MEDIA_DIR, exist_ok=True)
+    os.makedirs(MENU_DIR, exist_ok=True)
+
+    for title, game_code, color, art_size in ROMS:
+        make_rom(os.path.join(GAMES_DIR, f"{title}.z64"), title, game_code)
+        if color:
+            make_art(os.path.join(MEDIA_DIR, f"{title}.png"), title, color, art_size)
+
+    make_background(os.path.join(MEDIA_DIR, "bg.png"))
+
+    # Metadata-scheme fallback art for Super Mario 64 (game code NSME).
+    metadata_dir = os.path.join(MENU_DIR, "metadata", "N", "S", "M", "E")
+    os.makedirs(metadata_dir, exist_ok=True)
+    make_art(os.path.join(metadata_dir, "boxart_front.png"), "Super Mario 64", "#E65100", (158, 112))
+
+    for theme in ("nextui", "classic"):
+        with open(os.path.join(MENU_DIR, f"config.{theme}.ini"), "w") as f:
+            f.write("[menu]\n")
+            f.write(f"theme={theme}\n")
+            f.write("first_run=false\n")
+            f.write("default_directory=/games\n")
+
+    print(f"fixtures written to {FIXTURES_DIR}")
+
+
+if __name__ == "__main__":
+    main()

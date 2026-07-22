@@ -56,11 +56,14 @@ SRCS = \
 	menu/sound.c \
 	menu/ui_components/background.c \
 	menu/ui_components/boxart.c \
+	menu/ui_components/browser_art.c \
 	menu/ui_components/common.c \
 	menu/ui_components/context_menu.c \
 	menu/ui_components/file_info.c \
 	menu/ui_components/file_list.c \
+	menu/ui_components/nextui.c \
 	menu/ui_components/tabs.c \
+	menu/ui_components/theme.c \
 	menu/usb_comm.c \
 	menu/views/browser.c \
 	menu/views/credits.c \
@@ -90,6 +93,14 @@ SRCS = \
 FONTS = \
 	Firple-Bold.ttf
 
+NEXTUI_FONT_SIZES = 32 24 20
+NEXTUI_FONTS = $(foreach size,$(NEXTUI_FONT_SIZES),$(FILESYSTEM_DIR)/BPreplayBold-$(size).font64)
+
+IMAGES = \
+	pill_cap_60.png \
+	pill_cap_40.png \
+	btn_circle_40.png
+
 SOUNDS = \
 	cursorsound.wav \
 	back.wav \
@@ -105,12 +116,15 @@ DEPS = $(OBJS:.o=.d)
 
 FILESYSTEM = \
 	$(addprefix $(FILESYSTEM_DIR)/, $(notdir $(FONTS:%.ttf=%.font64))) \
+	$(NEXTUI_FONTS) \
 	$(addprefix $(FILESYSTEM_DIR)/, $(notdir $(SOUNDS:%.wav=%.wav64))) \
 	$(addprefix $(FILESYSTEM_DIR)/, $(notdir $(IMAGES:%.png=%.sprite)))
 
 $(MINIZ_OBJS): N64_CFLAGS+=-Wno-unused-function -fcompare-debug-second
 $(SPNG_OBJS): N64_CFLAGS+=-DSPNG_USE_MINIZ -fcompare-debug-second
 $(FILESYSTEM_DIR)/Firple-Bold.font64: MKFONT_FLAGS+=--compress 1 --outline 1 --size 15 --charset $(ASSETS_DIR)/fonts/charset.txt --ellipsis 2026,1
+MKFONT_FLAGS_NEXTUI = --compress 1 --charset $(ASSETS_DIR)/fonts/charset-nextui.txt --ellipsis 2026,1
+$(FILESYSTEM_DIR)/pill_cap_60.sprite $(FILESYSTEM_DIR)/pill_cap_40.sprite $(FILESYSTEM_DIR)/btn_circle_40.sprite: MKSPRITE_FLAGS=--format IA16
 $(FILESYSTEM_DIR)/%.wav64: AUDIOCONV_FLAGS=--wav-compress 1
 
 $(@info $(shell mkdir -p ./$(FILESYSTEM_DIR) &> /dev/null))
@@ -119,6 +133,12 @@ $(FILESYSTEM_DIR)/%.font64: $(ASSETS_DIR)/fonts/%.ttf
 	@echo "    [FONT] $@"
 	@$(N64_MKFONT) $(MKFONT_FLAGS) -o $(FILESYSTEM_DIR) "$<"
 
+$(FILESYSTEM_DIR)/BPreplayBold-%.font64: $(ASSETS_DIR)/fonts/BPreplayBold.ttf
+	@echo "    [FONT] $@"
+	@mkdir -p $(BUILD_DIR)/fonts/$*
+	@$(N64_MKFONT) $(MKFONT_FLAGS_NEXTUI) --size $* -o $(BUILD_DIR)/fonts/$* "$<"
+	@mv $(BUILD_DIR)/fonts/$*/BPreplayBold.font64 $@
+
 $(FILESYSTEM_DIR)/%.wav64: $(ASSETS_DIR)/sounds/%.wav
 	@echo "    [AUDIO] $@"
 	@$(N64_AUDIOCONV) $(AUDIOCONV_FLAGS) -o $(FILESYSTEM_DIR) "$<"
@@ -126,6 +146,27 @@ $(FILESYSTEM_DIR)/%.wav64: $(ASSETS_DIR)/sounds/%.wav
 $(FILESYSTEM_DIR)/%.sprite: $(ASSETS_DIR)/images/%.png
 	@echo "    [SPRITE] $@"
 	@$(N64_MKSPRITE) $(MKSPRITE_FLAGS) -o $(dir $@) "$<"
+
+# Test fixture support: TEST_FS=1 bakes tests/fixtures into the ROM filesystem
+# so the emulator storage fallback (rom:/) exercises the browser. TEST_THEME
+# selects which config.ini variant is used (nextui by default).
+ifeq ($(TEST_FS),1)
+TEST_THEME ?= nextui
+FILESYSTEM += test-fixtures
+test-fixtures:
+	@echo "    [TEST] fixtures ($(TEST_THEME))"
+	@rm -rf $(FILESYSTEM_DIR)/games $(FILESYSTEM_DIR)/menu
+	@cp -R tests/fixtures/games $(FILESYSTEM_DIR)/games
+	@mkdir -p $(FILESYSTEM_DIR)/menu
+	@cp -R tests/fixtures/menu/metadata $(FILESYSTEM_DIR)/menu/metadata
+	@cp "tests/fixtures/menu/config.$(TEST_THEME).ini" $(FILESYSTEM_DIR)/menu/config.ini
+.PHONY: test-fixtures
+else
+FILESYSTEM += clean-test-fixtures
+clean-test-fixtures:
+	@rm -rf $(FILESYSTEM_DIR)/games $(FILESYSTEM_DIR)/menu
+.PHONY: clean-test-fixtures
+endif
 
 $(BUILD_DIR)/$(PROJECT_NAME).dfs: $(FILESYSTEM)
 

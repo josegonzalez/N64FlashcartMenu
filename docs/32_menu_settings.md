@@ -3,6 +3,10 @@
 N64FlashcartMenu automatically creates a `config.ini` file in `sd:/menu/`, which contains various settings that can be set within the menu's Settings editor.
 If required, you can manually adjust the file (required for some advanced settings) on the SD card using your computer.
 
+### Menu Theme
+
+Switches between the classic look and the [NextUI theme](./20_nextui_theme.md). This setting is `classic` by default. The related `theme_accent_color` key (RGB hex, e.g. `4A4A4A`) controls the accent color of the NextUI theme's chrome pills and can only be changed by editing `config.ini` directly.
+
 ### Show Hidden Files
 
 Shows any N64FlashcartMenu system-related and hidden files/folders. This setting is OFF by default.

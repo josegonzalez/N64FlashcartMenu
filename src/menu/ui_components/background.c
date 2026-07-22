@@ -9,6 +9,7 @@
 
 #include "../ui_components.h"
 #include "constants.h"
+#include "theme.h"
 #include "utils/fs.h"
 
 #define CACHE_METADATA_MAGIC    (0x424B4731)
@@ -21,6 +22,9 @@ typedef struct {
     surface_t *image;          /**< Pointer to the loaded image surface. */
     rspq_block_t *image_display_list; /**< Display list for rendering the image. */
 } component_background_t;
+
+static surface_t *override_image = NULL;
+static rspq_block_t *override_display_list = NULL;
 
 /**
  * @brief Structure for background image cache metadata.
@@ -112,36 +116,37 @@ static void save_to_cache(component_background_t *c) {
 }
 
 /**
- * @brief Prepare the background image for display (darken and center).
+ * @brief Darken an image in place and compile a centered display list for it.
  *
- * @param c Pointer to the background component structure.
+ * @param image Pointer to the image surface.
+ * @return Compiled display list, or NULL when the image is unusable.
  */
-static void prepare_background(component_background_t *c) {
-    if (!c->image || c->image->width == 0 || c->image->height == 0) {
-        return;
+static rspq_block_t *build_background_display_list(surface_t *image) {
+    if (!image || image->width == 0 || image->height == 0) {
+        return NULL;
     }
 
-    // Darken the image
-    rdpq_attach(c->image, NULL);
+    // Darken the image; the NextUI theme uses a lighter overlay.
+    rdpq_attach(image, NULL);
     rdpq_mode_push();
         rdpq_set_mode_standard();
-        rdpq_set_prim_color(BACKGROUND_OVERLAY_COLOR);
+        rdpq_set_prim_color(theme_is_nextui() ? NEXTUI_BACKGROUND_OVERLAY_COLOR : BACKGROUND_OVERLAY_COLOR);
         rdpq_mode_combiner(RDPQ_COMBINER_FLAT);
         rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
-        rdpq_fill_rectangle(0, 0, c->image->width, c->image->height);
+        rdpq_fill_rectangle(0, 0, image->width, image->height);
     rdpq_mode_pop();
     rdpq_detach();
 
-    uint16_t image_center_x = (c->image->width / 2);
-    uint16_t image_center_y = (c->image->height / 2);
+    uint16_t image_center_x = (image->width / 2);
+    uint16_t image_center_y = (image->height / 2);
 
     // Prepare display list
     rspq_block_begin();
     rdpq_mode_push();
-        if ((c->image->width != DISPLAY_WIDTH) || (c->image->height != DISPLAY_HEIGHT)) {
+        if ((image->width != DISPLAY_WIDTH) || (image->height != DISPLAY_HEIGHT)) {
             rdpq_set_mode_fill(BACKGROUND_EMPTY_COLOR);
         }
-        if (c->image->width != DISPLAY_WIDTH) {
+        if (image->width != DISPLAY_WIDTH) {
             rdpq_fill_rectangle(
                 0,
                 DISPLAY_CENTER_Y - image_center_y,
@@ -149,13 +154,13 @@ static void prepare_background(component_background_t *c) {
                 DISPLAY_CENTER_Y + image_center_y
             );
             rdpq_fill_rectangle(
-                DISPLAY_CENTER_X + image_center_x - (c->image->width % 2),
+                DISPLAY_CENTER_X + image_center_x - (image->width % 2),
                 DISPLAY_CENTER_Y - image_center_y,
                 DISPLAY_WIDTH,
                 DISPLAY_CENTER_Y + image_center_y
             );
         }
-        if (c->image->height != DISPLAY_HEIGHT) {
+        if (image->height != DISPLAY_HEIGHT) {
             rdpq_fill_rectangle(
                 0,
                 0,
@@ -164,15 +169,24 @@ static void prepare_background(component_background_t *c) {
             );
             rdpq_fill_rectangle(
                 0,
-                DISPLAY_CENTER_Y + image_center_y - (c->image->height % 2),
+                DISPLAY_CENTER_Y + image_center_y - (image->height % 2),
                 DISPLAY_WIDTH,
                 DISPLAY_HEIGHT
             );
         }
         rdpq_set_mode_copy(false);
-        rdpq_tex_blit(c->image, DISPLAY_CENTER_X - image_center_x, DISPLAY_CENTER_Y - image_center_y, NULL);
+        rdpq_tex_blit(image, DISPLAY_CENTER_X - image_center_x, DISPLAY_CENTER_Y - image_center_y, NULL);
     rdpq_mode_pop();
-    c->image_display_list = rspq_block_end();
+    return rspq_block_end();
+}
+
+/**
+ * @brief Prepare the background image for display (darken and center).
+ *
+ * @param c Pointer to the background component structure.
+ */
+static void prepare_background(component_background_t *c) {
+    c->image_display_list = build_background_display_list(c->image);
 }
 
 /**
@@ -247,10 +261,37 @@ void ui_components_background_replace_image(surface_t *image) {
 }
 
 /**
+ * @brief Set or clear a background override image (e.g. a per-folder bg.png).
+ *
+ * Takes ownership of the image surface. Pass NULL to clear the override and
+ * fall back to the regular background.
+ *
+ * @param image Pointer to the override image surface, or NULL.
+ */
+void ui_components_background_set_override(surface_t *image) {
+    if (override_image) {
+        surface_free(override_image);
+        free(override_image);
+        override_image = NULL;
+    }
+    if (override_display_list) {
+        rdpq_call_deferred(display_list_free, override_display_list);
+        override_display_list = NULL;
+    }
+
+    if (image) {
+        override_image = image;
+        override_display_list = build_background_display_list(override_image);
+    }
+}
+
+/**
  * @brief Draw the background image or clear the screen if not available.
  */
 void ui_components_background_draw(void) {
-    if (background && background->image_display_list) {
+    if (override_display_list) {
+        rspq_block_run(override_display_list);
+    } else if (background && background->image_display_list) {
         rspq_block_run(background->image_display_list);
     } else {
         rdpq_clear(BACKGROUND_EMPTY_COLOR);

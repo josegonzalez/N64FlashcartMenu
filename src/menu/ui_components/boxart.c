@@ -173,6 +173,36 @@ component_boxart_t *ui_components_boxart_init(const char *storage_prefix, const 
 }
 
 /**
+ * @brief Initialize and load a boxart component from an explicit PNG path.
+ *
+ * @param png_path Path to the PNG file.
+ * @param max_width Maximum decoded image width.
+ * @param max_height Maximum decoded image height.
+ * @return Pointer to the initialized boxart component, or NULL on failure.
+ */
+component_boxart_t *ui_components_boxart_init_from_path(char *png_path, int max_width, int max_height) {
+    component_boxart_t *b;
+
+    if (!file_exists(png_path)) {
+        return NULL;
+    }
+
+    if ((b = calloc(1, sizeof(component_boxart_t))) == NULL) {
+        return NULL;
+    }
+
+    b->loading = true;
+
+    if (png_decoder_start(png_path, max_width, max_height, png_decoder_callback, b) == PNG_OK) {
+        return b;
+    }
+
+    free(b);
+
+    return NULL;
+}
+
+/**
  * @brief Free the boxart component and its resources.
  *
  * @param b Pointer to the boxart component.

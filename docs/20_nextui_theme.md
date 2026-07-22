@@ -1,0 +1,80 @@
+## NextUI theme
+
+N64FlashcartMenu includes an optional theme inspired by the [NextUI](https://nextui.loveretro.games/) custom firmware: a black background, large rounded list text, a white rounded "pill" behind the selected entry, box art for the highlighted ROM on the right side of the screen, full-screen background images, and pill-style button hints.
+
+![NextUI theme file browser](images/nextui_browser.png)
+
+### Enabling the theme
+
+Open the menu settings and change **Menu Theme** to **NextUI** (with the classic look, press `Start`, choose `Menu Settings Editor`, press `A` and pick `Menu Theme`). The change takes effect immediately and is stored in `sd:/menu/config.ini`:
+
+```ini
+[menu]
+theme=nextui
+```
+
+Set `theme=classic` (or remove the key) to return to the classic look.
+
+### Accent color
+
+The chrome pills (button hints, title pills, selected settings row) use a configurable accent color. The default is a dark gray matching NextUI's look. To change it, edit `sd:/menu/config.ini`:
+
+```ini
+[menu]
+theme_accent_color=9B2257
+```
+
+The value is an RGB hex color without a leading `#`. NextUI's stock magenta accent is `9B2257`.
+
+### Box art
+
+While browsing, box art for the highlighted ROM is shown on the right side of the screen. Art is looked up in two places, in order:
+
+1. **Sidecar art (NextUI convention)**: a `.media` folder next to your ROMs, with a PNG named exactly after the ROM file (minus its extension):
+
+   ```text
+   sd:/games/GoldenEye 007 (USA).z64
+   sd:/games/.media/GoldenEye 007 (USA).png
+   ```
+
+   This matches the layout produced by NextUI artwork scrapers. Images must be PNG files no larger than **288x288** pixels; any aspect ratio within that box works and is scaled to fit.
+
+2. **Metadata art (existing scheme)**: if no sidecar art exists, the menu reads the ROM's header and falls back to `sd:/menu/metadata/<c0>/<c1>/<c2>/<c3>/boxart_front.png` keyed by the 4-character game code, exactly as described in [Game Art Images](./19_gamepak_boxart.md). Existing metadata packs keep working without changes.
+
+The `.media` folder is hidden in the file browser.
+
+### Background images
+
+Full-screen background images are supported in two ways:
+
+- **Global background**: set from the image viewer exactly as with the classic theme; see [Background Images](./16_background_images.md). The NextUI theme dims the background less than the classic theme so it stays visible behind the list.
+- **Per-folder background (NextUI convention)**: place a `bg.png` (640x480 PNG) inside a folder's `.media` directory to use it while browsing that folder:
+
+  ```text
+  sd:/games/.media/bg.png
+  ```
+
+  The per-folder background overrides the global one while you are inside that folder and is restored when you leave.
+
+### Settings
+
+With the NextUI theme active, pressing `Start` opens a full-screen settings list styled like a native NextUI pak: setting names on the left, values on the right, with the selected row highlighted by an accent pill.
+
+![NextUI theme settings](images/nextui_settings.png)
+
+- `Up`/`Down` select a row.
+- `A`, `Left` or `Right` change the value.
+- `A` opens rows that lead to other screens (Date-Time Settings, Menu Information, Flashcart Information, N64 Information).
+- `B` returns to the browser.
+- `R` offers a reset to defaults.
+
+### Controls in the browser
+
+The NextUI theme also adopts NextUI's navigation feel:
+
+- `Up`/`Down` move the selection and **wrap** at the top and bottom of the list.
+- `Left`/`Right` jump a page at a time.
+- `C-Left`/`C-Right` switch between the Files, History and Favorites tabs.
+- `C-Up`/`C-Down` fast-scroll, `A` opens or plays, `B` goes back, `R` opens the file options menu, `Start` opens Settings.
+
+The classic theme keeps its original controls.

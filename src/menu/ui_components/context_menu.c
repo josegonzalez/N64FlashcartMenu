@@ -8,6 +8,7 @@
 #include "../fonts.h"
 #include "../sound.h"
 #include "constants.h"
+#include "theme.h"
 
 /**
  * @brief Get the current submenu from a context menu component.
@@ -149,13 +150,23 @@ void ui_components_context_menu_draw(component_context_menu_t *cm) {
     int highlight_height = (layout->bbox.y1 - layout->bbox.y0) / layout->nlines;
     int highlight_y = VISIBLE_AREA_Y0 + layout->bbox.y0 + ((cm->row_selected) * highlight_height);
 
-    ui_components_box_draw(
-        highlight_x0,
-        highlight_y,
-        highlight_x1,
-        highlight_y + highlight_height,
-        CONTEXT_MENU_HIGHLIGHT_COLOR
-    );
+    if (theme_is_nextui()) {
+        ui_components_nextui_pill_draw(
+            highlight_x0,
+            highlight_y,
+            highlight_x1 - highlight_x0,
+            highlight_height,
+            theme_accent_color()
+        );
+    } else {
+        ui_components_box_draw(
+            highlight_x0,
+            highlight_y,
+            highlight_x1,
+            highlight_y + highlight_height,
+            CONTEXT_MENU_HIGHLIGHT_COLOR
+        );
+    }
 
     rdpq_paragraph_render(layout, VISIBLE_AREA_X0, VISIBLE_AREA_Y0);
 

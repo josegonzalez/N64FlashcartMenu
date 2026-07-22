@@ -11,6 +11,7 @@
 - [64DD](./17_64dd.md)
 - [Emulators](./18_emulators.md)
 - [Game Art Images](./19_gamepak_boxart.md)
+- [NextUI Theme](./20_nextui_theme.md)
 - [Autoloading N64 ROMs](./22_autoload_roms.md)
 - [Sounds](./40_sound.md)
 

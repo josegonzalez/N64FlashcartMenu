@@ -10,8 +10,13 @@
 # Ignore generated files in the libdragon FS
 /filesystem/Firple-Bold.font64
 /filesystem/FiraMonoBold.font64
+/filesystem/BPreplayBold-*.font64
 /filesystem/*.wav64
 /filesystem/*.sprite
+
+# Ignore test fixture copies in the libdragon FS (TEST_FS=1 builds)
+/filesystem/games
+/filesystem/menu
 
 # Ignore external development tools
 /tools/*
@@ -21,8 +26,14 @@
 **/*.v64
 **/*.z64
 
+# But keep the fake test fixture ROMs (4KB headers, no game data)
+!/tests/fixtures/**/*.z64
+
 # Ignore exe files
 *.exe
 
 # Ignore macOS filesystem cruft
 .DS_Store
+
+# Ignore local working files
+/tmp

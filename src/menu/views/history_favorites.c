@@ -2,6 +2,7 @@
 #include "../bookkeeping.h"
 #include "../fonts.h"
 #include "../ui_components/constants.h"
+#include "../ui_components/theme.h"
 #include "../sound.h"
 #include "views.h"
 
@@ -85,20 +86,23 @@ static void process(menu_t *menu) {
             menu->next_mode = MENU_MODE_LOAD_ROM;
             sound_play_effect(SFX_ENTER);
         }
-    } else if (menu->actions.go_left) {
+    } else if (menu->actions.go_left && (!theme_is_nextui() || menu->actions.go_fast)) {
         if(tab_context == BOOKKEEPING_TAB_CONTEXT_FAVORITE) {
             menu->next_mode = MENU_MODE_HISTORY;
         } else if(tab_context == BOOKKEEPING_TAB_CONTEXT_HISTORY) {
             menu->next_mode = MENU_MODE_BROWSER;
         }
-        sound_play_effect(SFX_CURSOR);       
-    } else if (menu->actions.go_right) {
+        sound_play_effect(SFX_CURSOR);
+    } else if (menu->actions.go_right && (!theme_is_nextui() || menu->actions.go_fast)) {
         if(tab_context == BOOKKEEPING_TAB_CONTEXT_FAVORITE) {
             menu->next_mode = MENU_MODE_BROWSER;
         } else if(tab_context == BOOKKEEPING_TAB_CONTEXT_HISTORY) {
             menu->next_mode = MENU_MODE_FAVORITE;
         }
         sound_play_effect(SFX_CURSOR);
+    } else if (theme_is_nextui() && menu->actions.back) {
+        menu->next_mode = MENU_MODE_BROWSER;
+        sound_play_effect(SFX_EXIT);
     }else if(tab_context == BOOKKEEPING_TAB_CONTEXT_FAVORITE && menu->actions.options && selected_item != -1) {
         bookkeeping_favorite_remove(&menu->bookkeeping, selected_item);
         item_reset_selected(menu);
@@ -154,7 +158,111 @@ static void draw_list(menu_t *menu, surface_t *display) {
     );           
 }
 
+static void draw_nextui(menu_t *menu, surface_t *display) {
+    rdpq_attach(display, NULL);
+
+    ui_components_background_draw();
+
+    bool is_favorites = (tab_context == BOOKKEEPING_TAB_CONTEXT_FAVORITE);
+
+    ui_components_nextui_title_pill_draw(false, is_favorites ? "Favorites" : "History");
+
+    int list_y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + NEXTUI_BUTTON_MARGIN;
+    int visible_rows = (NEXTUI_HINT_Y - NEXTUI_BUTTON_MARGIN - list_y) / NEXTUI_PILL_HEIGHT;
+    float available_width = VISIBLE_AREA_WIDTH - (NEXTUI_BUTTON_PADDING * 2);
+
+    // The bookkeeping list is small and sparse; show items in slot order and
+    // slide a window over the occupied slots so the selection stays visible.
+    int selected_position = 0;
+    int total_positions = 0;
+    for (int i = 0; i < item_max; i++) {
+        if (item_list[i].bookkeeping_type == BOOKKEEPING_TYPE_EMPTY || !path_has_value(item_list[i].primary_path)) {
+            continue;
+        }
+        if (i == selected_item) {
+            selected_position = total_positions;
+        }
+        total_positions++;
+    }
+
+    int window_start = 0;
+    if (selected_position >= visible_rows) {
+        window_start = selected_position - visible_rows + 1;
+    }
+
+    if (total_positions == 0) {
+        ui_components_nextui_pill_text_draw(
+            FNT_NEXTUI_LARGE, STL_GRAY,
+            NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, list_y,
+            available_width, NEXTUI_PILL_HEIGHT,
+            ALIGN_LEFT, is_favorites ? "no favorites yet" : "nothing played yet"
+        );
+    }
+
+    int position = 0;
+    for (int i = 0; i < item_max; i++) {
+        if (item_list[i].bookkeeping_type == BOOKKEEPING_TYPE_EMPTY || !path_has_value(item_list[i].primary_path)) {
+            continue;
+        }
+
+        int row = position - window_start;
+        position++;
+        if (row < 0 || row >= visible_rows) {
+            continue;
+        }
+
+        float y = list_y + (row * NEXTUI_PILL_HEIGHT);
+        char *name = path_last_get(item_list[i].primary_path);
+
+        if (i == selected_item) {
+            float text_width = ui_components_nextui_text_width(FNT_NEXTUI_LARGE, name);
+            bool clamped = (text_width > available_width);
+            if (clamped) {
+                text_width = available_width;
+            }
+            ui_components_nextui_pill_draw(NEXTUI_LIST_X, y, text_width + (NEXTUI_BUTTON_PADDING * 2), NEXTUI_PILL_HEIGHT, NEXTUI_PILL_COLOR);
+            ui_components_nextui_pill_text_draw(
+                FNT_NEXTUI_LARGE, STL_BLACK,
+                NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y,
+                clamped ? available_width : 0, NEXTUI_PILL_HEIGHT,
+                ALIGN_LEFT, name
+            );
+        } else {
+            ui_components_nextui_pill_text_draw(
+                FNT_NEXTUI_LARGE, STL_DEFAULT,
+                NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y,
+                available_width, NEXTUI_PILL_HEIGHT,
+                ALIGN_LEFT, name
+            );
+        }
+    }
+
+    if (is_favorites && selected_item != -1) {
+        ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
+            { "R", "REMOVE" },
+        }, 1);
+    }
+
+    if (selected_item != -1) {
+        ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+            { "B", "BACK" },
+            { "A", "PLAY" },
+        }, 2);
+    } else {
+        ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+            { "B", "BACK" },
+        }, 1);
+    }
+
+    rdpq_detach_show();
+}
+
 static void draw(menu_t *menu, surface_t *display) {
+    if (theme_is_nextui()) {
+        draw_nextui(menu, display);
+        return;
+    }
+
     rdpq_attach(display, NULL);
 
     ui_components_background_draw();

@@ -46,8 +46,14 @@ typedef struct {
     /** @brief Show rom file extensions in browser */    
     bool show_browser_file_extensions;
 
-    /** @brief Show rom tags in browser */  
+    /** @brief Show rom tags in browser */
     bool show_browser_rom_tags;
+
+    /** @brief Menu theme name ("classic" or "nextui") */
+    char *theme;
+
+    /** @brief Accent color for NextUI theme chrome pills (RRGGBB hex) */
+    char *theme_accent_color;
 
     /** @brief Enable Background music */
     bool bgm_enabled;

@@ -1,6 +1,9 @@
 ## Game Art Images
 To use N64 game art images, place your PNG files within the `sd:/menu/metadata/` folder.
 
+> [!TIP]
+> The [NextUI theme](./20_nextui_theme.md) can additionally load box art from a `.media` folder next to your ROMs (`<rom folder>/.media/<rom name>.png`), matching the layout produced by NextUI artwork scrapers. Sidecar art is checked first; the metadata scheme below is used as the fallback.
+
 > [!WARNING]
 > Older menu versions may not show boxart anymore. Game boxart is now stored in `sd:/menu/metadata/`, rather than the previous `sd:/menu/boxart/` folder. Please update your folder name and structure/content to ensure compatibility.
 
