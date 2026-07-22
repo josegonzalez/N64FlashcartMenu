@@ -247,3 +247,40 @@ void ui_components_nextui_row_draw (float y, const char *label, const char *valu
         ALIGN_LEFT, value
     );
 }
+
+static char marquee_text[256] = "";
+static float marquee_offset = 0;
+static int marquee_hold = 0;
+
+void ui_components_nextui_marquee_text_draw (menu_font_type_t font, menu_font_style_t style, float x, float y, float w, float h, const char *text) {
+    float text_width = ui_components_nextui_text_width(font, text);
+    if (text_width <= w) {
+        ui_components_nextui_pill_text_draw(font, style, x, y, 0, h, ALIGN_LEFT, text);
+        return;
+    }
+
+    // NextUI-style marquee: hold, scroll left to the end, hold, restart.
+    if (strncmp(marquee_text, text, sizeof(marquee_text) - 1) != 0) {
+        snprintf(marquee_text, sizeof(marquee_text), "%s", text);
+        marquee_offset = 0;
+        marquee_hold = 45;
+    }
+
+    float max_offset = text_width - w;
+    if (marquee_hold > 0) {
+        marquee_hold--;
+    } else if (marquee_offset < max_offset) {
+        marquee_offset += 2;
+        if (marquee_offset >= max_offset) {
+            marquee_offset = max_offset;
+            marquee_hold = 45;
+        }
+    } else {
+        marquee_offset = 0;
+        marquee_hold = 45;
+    }
+
+    rdpq_set_scissor(x, y, x + w, y + h);
+    ui_components_nextui_pill_text_draw(font, style, x - marquee_offset, y, 0, h, ALIGN_LEFT, text);
+    rdpq_set_scissor(0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT);
+}
