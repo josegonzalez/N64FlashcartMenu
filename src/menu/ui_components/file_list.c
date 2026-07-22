@@ -117,7 +117,7 @@ void ui_components_file_list_set_nextui_margins(float right_margin, float top_ro
 static void nextui_file_list_draw(entry_t *list, int entries, int selected) {
     if (entries == 0) {
         ui_components_nextui_pill_text_draw(
-            FNT_NEXTUI_LARGE, STL_GRAY,
+            FNT_NEXTUI_SMALL, STL_GRAY,
             NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, NEXTUI_LIST_Y,
             VISIBLE_AREA_WIDTH - (NEXTUI_BUTTON_PADDING * 2), NEXTUI_PILL_HEIGHT,
             ALIGN_LEFT, "empty folder"
@@ -158,7 +158,7 @@ static void nextui_file_list_draw(entry_t *list, int entries, int selected) {
         }
 
         if (entry_index == selected) {
-            float text_width = ui_components_nextui_text_width(FNT_NEXTUI_LARGE, entry->name);
+            float text_width = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, entry->name);
             bool clamped = (text_width > available_width);
             if (clamped) {
                 text_width = available_width;
@@ -166,7 +166,7 @@ static void nextui_file_list_draw(entry_t *list, int entries, int selected) {
             float pill_width = text_width + (NEXTUI_BUTTON_PADDING * 2);
             ui_components_nextui_pill_draw(NEXTUI_LIST_X, y, pill_width, NEXTUI_PILL_HEIGHT, NEXTUI_PILL_COLOR);
             ui_components_nextui_pill_text_draw(
-                FNT_NEXTUI_LARGE, STL_BLACK,
+                FNT_NEXTUI_SMALL, STL_BLACK,
                 NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y,
                 clamped ? available_width : 0, NEXTUI_PILL_HEIGHT,
                 ALIGN_LEFT, entry->name
@@ -174,7 +174,7 @@ static void nextui_file_list_draw(entry_t *list, int entries, int selected) {
         } else {
             menu_font_style_t style = (entry->type == ENTRY_TYPE_OTHER) ? STL_GRAY : STL_DEFAULT;
             ui_components_nextui_pill_text_draw(
-                FNT_NEXTUI_LARGE, style,
+                FNT_NEXTUI_SMALL, style,
                 NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y,
                 available_width, NEXTUI_PILL_HEIGHT,
                 ALIGN_LEFT, entry->name

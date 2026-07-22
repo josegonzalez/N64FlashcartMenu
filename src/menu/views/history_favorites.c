@@ -192,7 +192,7 @@ static void draw_nextui(menu_t *menu, surface_t *display) {
 
     if (total_positions == 0) {
         ui_components_nextui_pill_text_draw(
-            FNT_NEXTUI_LARGE, STL_GRAY,
+            FNT_NEXTUI_SMALL, STL_GRAY,
             NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, list_y,
             available_width, NEXTUI_PILL_HEIGHT,
             ALIGN_LEFT, is_favorites ? "no favorites yet" : "nothing played yet"
@@ -215,21 +215,21 @@ static void draw_nextui(menu_t *menu, surface_t *display) {
         char *name = path_last_get(item_list[i].primary_path);
 
         if (i == selected_item) {
-            float text_width = ui_components_nextui_text_width(FNT_NEXTUI_LARGE, name);
+            float text_width = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, name);
             bool clamped = (text_width > available_width);
             if (clamped) {
                 text_width = available_width;
             }
             ui_components_nextui_pill_draw(NEXTUI_LIST_X, y, text_width + (NEXTUI_BUTTON_PADDING * 2), NEXTUI_PILL_HEIGHT, NEXTUI_PILL_COLOR);
             ui_components_nextui_pill_text_draw(
-                FNT_NEXTUI_LARGE, STL_BLACK,
+                FNT_NEXTUI_SMALL, STL_BLACK,
                 NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y,
                 clamped ? available_width : 0, NEXTUI_PILL_HEIGHT,
                 ALIGN_LEFT, name
             );
         } else {
             ui_components_nextui_pill_text_draw(
-                FNT_NEXTUI_LARGE, STL_DEFAULT,
+                FNT_NEXTUI_SMALL, STL_DEFAULT,
                 NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y,
                 available_width, NEXTUI_PILL_HEIGHT,
                 ALIGN_LEFT, name
