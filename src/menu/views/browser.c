@@ -543,9 +543,29 @@ static void set_default_directory (menu_t *menu, void *arg) {
     settings_save(&menu->settings);
 }
 
+static void add_entry_to_favorites (menu_t *menu, void *arg) {
+    if (!menu->browser.entry) {
+        return;
+    }
+
+    bookkeeping_item_types_t type;
+    switch (menu->browser.entry->type) {
+        case ENTRY_TYPE_ROM: type = BOOKKEEPING_TYPE_ROM; break;
+        case ENTRY_TYPE_DISK: type = BOOKKEEPING_TYPE_DISK; break;
+        default: return;
+    }
+
+    path_t *path = path_clone_push(menu->browser.directory, menu->browser.entry->name);
+    bookkeeping_favorite_add(&menu->bookkeeping, path, NULL, type);
+    path_free(path);
+
+    sound_play_effect(SFX_SETTING);
+}
+
 static component_context_menu_t entry_context_menu = {
     .list = {
         { .text = "Show entry properties", .action = show_properties },
+        { .text = "Add to favorites", .action = add_entry_to_favorites },
         { .text = "Delete selected entry", .action = delete_entry },
         { .text = "Set current directory as default", .action = set_default_directory },
         COMPONENT_CONTEXT_MENU_LIST_END,
