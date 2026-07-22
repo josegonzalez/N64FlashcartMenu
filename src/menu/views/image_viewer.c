@@ -6,6 +6,7 @@
 #include "../jpeg_decoder.h"
 #include "../png_decoder.h"
 #include "utils/fs.h"
+#include "../ui_components/theme.h"
 #include "views.h"
 
 static const char *jpeg_extensions[] = { "jpg", "jpeg", NULL };
@@ -113,6 +114,13 @@ static void draw (menu_t *menu, surface_t *d) {
             .scale_y = scale,
             .filtering = true,
         });
+
+        if (theme_is_nextui() && !show_message) {
+            ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+                { "B", "BACK" },
+                { "A", "SET BG" },
+            }, 2);
+        }
 
         if (show_message) {
             ui_components_messagebox_draw(

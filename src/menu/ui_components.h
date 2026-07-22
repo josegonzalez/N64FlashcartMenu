@@ -574,6 +574,17 @@ float ui_components_nextui_hint_group_draw (bool align_right, const ui_component
 float ui_components_nextui_hint_group_draw_top (bool align_right, const ui_components_nextui_hint_t *hints, int count);
 
 /**
+ * @brief Draw a rounded rectangular panel (NextUI dialogs).
+ *
+ * @param x0 Left coordinate.
+ * @param y0 Top coordinate.
+ * @param x1 Right coordinate.
+ * @param y1 Bottom coordinate.
+ * @param color Fill color.
+ */
+void ui_components_nextui_panel_draw (float x0, float y0, float x1, float y1, color_t color);
+
+/**
  * @brief Draw left-aligned body text below a title pill (NextUI info screens).
  *
  * @param font The font to draw with.

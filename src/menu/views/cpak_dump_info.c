@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <libdragon.h>
+#include "../ui_components/theme.h"
 #include "views.h"
 #include "../sound.h"
 #include "../fonts.h"
@@ -127,10 +128,14 @@ static void draw (menu_t *menu, surface_t *d) {
 
     ui_components_layout_draw();
 
-    ui_components_main_text_draw(STL_DEFAULT,
-        ALIGN_CENTER, VALIGN_TOP,
-        "Controller Pak dump:\n"
-    );
+    if (theme_is_nextui()) {
+        ui_components_nextui_title_pill_draw(false, "Controller Pak Dump");
+    } else {
+        ui_components_main_text_draw(STL_DEFAULT,
+            ALIGN_CENTER, VALIGN_TOP,
+            "Controller Pak dump:\n"
+        );
+    }
     ui_components_main_text_draw(STL_GREEN,
         ALIGN_CENTER, VALIGN_TOP,
         "\n"
@@ -149,13 +154,24 @@ static void draw (menu_t *menu, surface_t *d) {
     );
 
     
-    ui_components_messagebox_draw(
-        "Do you want to restore this dump to the Controller Pak?\n\n"
-        "Controller selected: %d\n\n"
-        "A: Yes  B: No \n"
-        "◀ Change controller ▶",
-        controller_selected + 1
-    );
+    // The NextUI font has no arrow glyphs, so its prompt spells the buttons out.
+    if (theme_is_nextui()) {
+        ui_components_messagebox_draw(
+            "Do you want to restore this dump to the Controller Pak?\n\n"
+            "Controller selected: %d\n\n"
+            "A: Yes  B: No \n"
+            "Left / Right: Change controller",
+            controller_selected + 1
+        );
+    } else {
+        ui_components_messagebox_draw(
+            "Do you want to restore this dump to the Controller Pak?\n\n"
+            "Controller selected: %d\n\n"
+            "A: Yes  B: No \n"
+            "◀ Change controller ▶",
+            controller_selected + 1
+        );
+    }
 
     if (start_complete_restore) {
         ui_components_loader_draw(0, "Writing Controller Pak...");

@@ -105,10 +105,6 @@ static void draw (menu_t *menu, surface_t *d) {
 
     if (theme_is_nextui()) {
         if (text->vertical_scroll_possible) {
-            ui_components_scrollbar_draw(
-                LIST_SCROLLBAR_X, CONTENT_SCROLLBAR_Y, LIST_SCROLLBAR_WIDTH, CONTENT_SCROLLBAR_HEIGHT,
-                text->current_line, text->lines, LIST_ENTRIES
-            );
             ui_components_nextui_pill_text_draw(
                 FNT_NEXTUI_SMALL, STL_GRAY,
                 NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, NEXTUI_HINT_Y - 34, 0, 30,

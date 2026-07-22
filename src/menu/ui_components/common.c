@@ -236,8 +236,8 @@ void ui_components_dialog_draw (int width, int height) {
     int y1 = DISPLAY_CENTER_Y + (height / 2);
 
     if (theme_is_nextui()) {
-        // Borderless dark panel in the NextUI theme.
-        ui_components_box_draw(x0, y0, x1, y1, RGBA32(0x2A, 0x2A, 0x2A, 0xFF));
+        // Borderless rounded dark panel in the NextUI theme.
+        ui_components_nextui_panel_draw(x0, y0, x1, y1, RGBA32(0x2A, 0x2A, 0x2A, 0xFF));
         return;
     }
 
@@ -456,6 +456,20 @@ void ui_component_value_editor(const char **header_text, const char **value_text
     float x = starting_x;
     float y = DISPLAY_CENTER_Y;    
     float height = TAB_HEIGHT;
+
+    if (theme_is_nextui()) {
+        // Field headers above pill-shaped value boxes; the accent pill marks
+        // the field being edited.
+        for (int i = 0; i < count; i++) {
+            if (i == selected) {
+                ui_components_nextui_pill_draw(x + 2, y + 20, field_width - 4, NEXTUI_SETTINGS_ROW_HEIGHT, theme_accent_color());
+            }
+            ui_components_nextui_pill_text_draw(FNT_NEXTUI_TINY, STL_GRAY, x, y - 6, field_width, 24, ALIGN_CENTER, header_text[i]);
+            ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_DEFAULT, x, y + 20, field_width, NEXTUI_SETTINGS_ROW_HEIGHT, ALIGN_CENTER, value_text[i]);
+            x += field_width;
+        }
+        return;
+    }
 
     // first draw the values that are not selected
     for(int i=0;i< count;i++) {

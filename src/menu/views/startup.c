@@ -79,6 +79,10 @@ void view_startup_init (menu_t *menu) {
     menu->load.load_history_id = 0;
     menu->load.rom_path = path_init(menu->storage_prefix, DEV_INITIAL_ROM_PATH);
 #endif
+#ifdef DEV_INITIAL_IMAGE
+#define DEV_INITIAL_ENTRY
+#define DEV_INITIAL_ENTRY_NAME ".media/bg.png"
+#endif
 #ifdef DEV_INITIAL_ENTRY
 #ifndef DEV_INITIAL_ENTRY_NAME
 #define DEV_INITIAL_ENTRY_NAME "Menu Jingle.mp3"
