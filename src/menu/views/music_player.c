@@ -69,14 +69,16 @@ static void draw (menu_t *menu, surface_t *d) {
 
     ui_components_seekbar_draw(mp3player_get_progress());
 
-    ui_components_main_text_draw(
-        STL_DEFAULT,
-        ALIGN_CENTER, VALIGN_TOP,
-        "MUSIC PLAYER\n"
-        "\n"
-        "%s",
-        menu->browser.entry->name
-    );
+    if (!theme_is_nextui()) {
+        ui_components_main_text_draw(
+            STL_DEFAULT,
+            ALIGN_CENTER, VALIGN_TOP,
+            "MUSIC PLAYER\n"
+            "\n"
+            "%s",
+            menu->browser.entry->name
+        );
+    }
 
     char formatted_track_elapsed_length[64];
 
@@ -86,25 +88,42 @@ static void draw (menu_t *menu, surface_t *d) {
         mp3player_get_duration()
     );
 
-    ui_components_main_text_draw(
-        STL_DEFAULT,
-        ALIGN_LEFT, VALIGN_TOP,
-        "\n"
-        "\n"
-        "\n"
-        "\n"
-        " Track elapsed / length:\n"
-        "  %s\n"
-        "\n"
-        " Average bitrate:\n"
-        "  %.0f kbps\n"
-        "\n"
-        " Samplerate:\n"
-        "  %d Hz",
-        formatted_track_elapsed_length,
-        mp3player_get_bitrate() / 1000,
-        mp3player_get_samplerate()
-    );
+    if (theme_is_nextui()) {
+        char clean_name[256];
+        theme_display_name(menu->browser.entry->name, clean_name, sizeof(clean_name));
+        ui_components_nextui_title_pill_draw(false, clean_name);
+
+        char formatted_bitrate[24];
+        char formatted_samplerate[24];
+        snprintf(formatted_bitrate, sizeof(formatted_bitrate), "%.0f kbps", mp3player_get_bitrate() / 1000);
+        snprintf(formatted_samplerate, sizeof(formatted_samplerate), "%d Hz", mp3player_get_samplerate());
+
+        float row_y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + (NEXTUI_BUTTON_MARGIN * 2);
+        float right_edge = VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING;
+        ui_components_nextui_row_draw(row_y + (0 * 32), "Elapsed / length", formatted_track_elapsed_length, right_edge);
+        ui_components_nextui_row_draw(row_y + (1 * 32), "Average bitrate", formatted_bitrate, right_edge);
+        ui_components_nextui_row_draw(row_y + (2 * 32), "Samplerate", formatted_samplerate, right_edge);
+    } else {
+        ui_components_main_text_draw(
+            STL_DEFAULT,
+            ALIGN_LEFT, VALIGN_TOP,
+            "\n"
+            "\n"
+            "\n"
+            "\n"
+            " Track elapsed / length:\n"
+            "  %s\n"
+            "\n"
+            " Average bitrate:\n"
+            "  %.0f kbps\n"
+            "\n"
+            " Samplerate:\n"
+            "  %d Hz",
+            formatted_track_elapsed_length,
+            mp3player_get_bitrate() / 1000,
+            mp3player_get_samplerate()
+        );
+    }
 
     if (theme_is_nextui()) {
         ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
