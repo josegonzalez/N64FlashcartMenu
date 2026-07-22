@@ -780,16 +780,19 @@ static void draw (menu_t *menu, surface_t *d) {
     /* Song title (sanitized for rdpq control codes) */
     char safe_title[256];
     sanitize_rdpq_text(safe_title, display_title, sizeof(safe_title));
-    rdpq_text_printn(
-        &(rdpq_textparms_t) {
-            .style_id = STL_DEFAULT,
-            .width = SEEKBAR_WIDTH,
-            .align = ALIGN_CENTER,
-        },
-        FNT_DEFAULT,
-        SEEKBAR_X, title_y,
-        safe_title, strlen(safe_title)
-    );
+    /* NextUI draws its own title pill instead of this header title. */
+    if (!theme_is_nextui()) {
+        rdpq_text_printn(
+            &(rdpq_textparms_t) {
+                .style_id = STL_DEFAULT,
+                .width = SEEKBAR_WIDTH,
+                .align = ALIGN_CENTER,
+            },
+            FNT_DEFAULT,
+            SEEKBAR_X, title_y,
+            safe_title, strlen(safe_title)
+        );
+    }
 
     char ticker_str[512] = "";
     {
@@ -1097,6 +1100,25 @@ static void draw (menu_t *menu, surface_t *d) {
         ticker_x, time_y,
         duration_str, strlen(duration_str)
     );
+
+    if (theme_is_nextui()) {
+        char clean_name[256];
+        theme_display_name(menu->browser.entry->name, clean_name, sizeof(clean_name));
+        ui_components_nextui_title_pill_draw(false, clean_name);
+
+        char formatted_elapsed_length[40];
+        char formatted_bitrate[24];
+        char formatted_samplerate[24];
+        snprintf(formatted_elapsed_length, sizeof(formatted_elapsed_length), "%s / %s", elapsed_str, duration_str);
+        snprintf(formatted_bitrate, sizeof(formatted_bitrate), "%.0f kbps", audioplayer_get_bitrate() / 1000);
+        snprintf(formatted_samplerate, sizeof(formatted_samplerate), "%d Hz", audioplayer_get_samplerate());
+
+        float row_y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + (NEXTUI_BUTTON_MARGIN * 2);
+        float right_edge = VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING;
+        ui_components_nextui_row_draw(row_y + (0 * 32), "Elapsed / length", formatted_elapsed_length, right_edge);
+        ui_components_nextui_row_draw(row_y + (1 * 32), "Average bitrate", formatted_bitrate, right_edge);
+        ui_components_nextui_row_draw(row_y + (2 * 32), "Samplerate", formatted_samplerate, right_edge);
+    }
 
     if (theme_is_nextui()) {
         ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
