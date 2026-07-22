@@ -31,6 +31,9 @@ ROMS = [
     ("Mario Kart 64 (USA)", "NKTE", "#1565C0", (280, 200)),
     ("Perfect Dark (USA)", "NPDE", None, None),
     ("Star Fox 64 (USA)", "NFXE", None, None),
+    # Same game in a second format: display names collide, so the browser
+    # must fall back to showing both full filenames.
+    ("Star Fox 64 (Europe)", "NFXP", None, None),
     ("Super Mario 64 (USA)", "NSME", None, None),  # metadata fallback art instead
     ("The Legend of Zelda - Ocarina of Time (USA)", "CZLE", "#6A1B9A", (216, 288)),
     ("Wave Race 64 (USA)", "NWRE", None, None),

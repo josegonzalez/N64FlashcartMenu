@@ -68,6 +68,10 @@ With the NextUI theme active, pressing `Start` opens a full-screen settings list
 - `B` returns to the browser.
 - `R` offers a reset to defaults.
 
+### Display names
+
+The browser cleans up file names the same way NextUI does: file extensions and trailing tag groups like `(USA)` or `[!]` are hidden, so `GoldenEye 007 (USA).z64` shows as `GoldenEye 007`. When two entries would end up with the same cleaned name (for example the same game in two formats), both show their full filename so they stay distinguishable.
+
 ### Controls in the browser
 
 The NextUI theme also adopts NextUI's navigation feel:

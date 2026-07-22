@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include <errno.h>
 #include <miniz.h>
 #include <miniz_zip.h>
@@ -175,6 +176,92 @@ static int compare_entry (const void *pa, const void *pb) {
     return strcasecmp((const char *) (a->name), (const char *) (b->name));
 }
 
+/**
+ * @brief Compute the cleaned-up display name used by the NextUI theme.
+ *
+ * Mirrors NextUI's getDisplayName: strips one to four character file
+ * extensions (repeatedly, for stacked ones), removes trailing parenthesized
+ * or bracketed tag groups, and trims trailing whitespace. Falls back to the
+ * pre-tag-stripping name when stripping would empty the string.
+ */
+static void entry_display_name (const char *in_name, char *out_name, size_t out_size) {
+    char work_name[256];
+    char *tmp;
+
+    snprintf(out_name, out_size, "%s", in_name);
+
+    // remove extension(s), eg. .p8.png
+    while ((tmp = strrchr(out_name, '.')) != NULL) {
+        int length = strlen(tmp);
+        if (length > 2 && length <= 5) {
+            tmp[0] = '\0';
+        } else {
+            break;
+        }
+    }
+
+    // remove trailing parens (round and square)
+    snprintf(work_name, sizeof(work_name), "%s", out_name);
+    while ((tmp = strrchr(out_name, '(')) != NULL || (tmp = strrchr(out_name, '[')) != NULL) {
+        if (tmp == out_name) {
+            break;
+        }
+        tmp[0] = '\0';
+    }
+
+    // make sure we haven't nuked the entire name
+    if (out_name[0] == '\0') {
+        snprintf(out_name, out_size, "%s", work_name);
+    }
+
+    // remove trailing whitespace
+    tmp = out_name + strlen(out_name) - 1;
+    while (tmp > out_name && isspace((unsigned char) (*tmp))) {
+        tmp--;
+    }
+    tmp[1] = '\0';
+}
+
+/**
+ * @brief Assign NextUI display names, keeping raw names on collisions.
+ *
+ * Mirrors NextUI's Directory_index: when two entries end up with the same
+ * cleaned-up name, both show their full filename instead so they stay
+ * distinguishable.
+ */
+static void assign_display_names (entry_t *list, int entries) {
+    char buffer[256];
+
+    for (int i = 0; i < entries; i++) {
+        entry_display_name(list[i].name, buffer, sizeof(buffer));
+        list[i].display_name = strdup(buffer);
+    }
+
+    bool *collides = calloc(entries, sizeof(bool));
+    if (!collides) {
+        return;
+    }
+
+    for (int i = 0; i < entries; i++) {
+        for (int j = i + 1; j < entries; j++) {
+            if (list[i].display_name && list[j].display_name &&
+                strcmp(list[i].display_name, list[j].display_name) == 0) {
+                collides[i] = true;
+                collides[j] = true;
+            }
+        }
+    }
+
+    for (int i = 0; i < entries; i++) {
+        if (collides[i]) {
+            free(list[i].display_name);
+            list[i].display_name = NULL;
+        }
+    }
+
+    free(collides);
+}
+
 static void browser_list_free (menu_t *menu) {
     if (menu->browser.archive) {
         mz_zip_reader_end(&menu->browser.zip);
@@ -183,6 +270,7 @@ static void browser_list_free (menu_t *menu) {
 
     for (int i = menu->browser.entries - 1; i >= 0; i--) {
         free(menu->browser.list[i].name);
+        free(menu->browser.list[i].display_name);
     }
 
     free(menu->browser.list);
@@ -282,6 +370,8 @@ static bool load_archive (menu_t *menu) {
     }
 
     qsort(menu->browser.list, menu->browser.entries, sizeof(entry_t), compare_entry);
+
+    assign_display_names(menu->browser.list, menu->browser.entries);
 
     return false;
 }
@@ -405,6 +495,8 @@ static bool load_directory (menu_t *menu) {
     }
 
     qsort(menu->browser.list, menu->browser.entries, sizeof(entry_t), compare_entry);
+
+    assign_display_names(menu->browser.list, menu->browser.entries);
 
     return false;
 }
