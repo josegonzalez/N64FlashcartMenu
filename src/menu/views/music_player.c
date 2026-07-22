@@ -1,5 +1,7 @@
 #include "../mp3_player.h"
 #include "../sound.h"
+#include "../ui_components/constants.h"
+#include "../ui_components/theme.h"
 #include "views.h"
 
 
@@ -104,19 +106,28 @@ static void draw (menu_t *menu, surface_t *d) {
         mp3player_get_samplerate()
     );
 
-    ui_components_actions_bar_text_draw(
-        STL_DEFAULT,
-        ALIGN_LEFT, VALIGN_TOP,
-        "A: %s\n"
-        "B: Exit\n",
-        mp3player_is_playing() ? "Pause" : mp3player_is_finished() ? "Play again" : "Play"
-    );
+    if (theme_is_nextui()) {
+        ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
+            { "A", mp3player_is_playing() ? "PAUSE" : "PLAY" },
+        }, 1);
+        ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+            { "B", "BACK" },
+        }, 1);
+    } else {
+        ui_components_actions_bar_text_draw(
+            STL_DEFAULT,
+            ALIGN_LEFT, VALIGN_TOP,
+            "A: %s\n"
+            "B: Exit\n",
+            mp3player_is_playing() ? "Pause" : mp3player_is_finished() ? "Play again" : "Play"
+        );
 
-    ui_components_actions_bar_text_draw(
-        STL_DEFAULT,
-        ALIGN_CENTER, VALIGN_TOP,
-        "◀ Rewind | Fast forward ▶\n"
-    );
+        ui_components_actions_bar_text_draw(
+            STL_DEFAULT,
+            ALIGN_CENTER, VALIGN_TOP,
+            "◀ Rewind | Fast forward ▶\n"
+        );
+    }
 
     rdpq_detach_show();
 }

@@ -113,6 +113,11 @@ def main():
     os.makedirs(metadata_dir, exist_ok=True)
     make_art(os.path.join(metadata_dir, "boxart_front.png"), "Super Mario 64", "#E65100", (158, 112))
 
+    # Metadata art for GoldenEye (NGEE) so the ROM load screen shows box art.
+    metadata_dir = os.path.join(MENU_DIR, "metadata", "N", "G", "E", "E")
+    os.makedirs(metadata_dir, exist_ok=True)
+    make_art(os.path.join(metadata_dir, "boxart_front.png"), "GoldenEye 007", "#B71C1C", (158, 112))
+
     for theme in ("nextui", "classic"):
         with open(os.path.join(MENU_DIR, f"config.{theme}.ini"), "w") as f:
             f.write("[menu]\n")

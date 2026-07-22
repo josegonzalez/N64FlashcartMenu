@@ -4,6 +4,7 @@
  * @ingroup ui_components
  */
 
+#include <stdarg.h>
 #include <string.h>
 
 #include "../ui_components.h"
@@ -198,4 +199,51 @@ float ui_components_nextui_title_pill_draw (bool align_right, const char *text) 
     ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_DEFAULT, x + NEXTUI_BUTTON_PADDING, y, 0, NEXTUI_PILL_HEIGHT, ALIGN_LEFT, text);
 
     return width;
+}
+
+void ui_components_nextui_body_text_draw (menu_font_type_t font, char *fmt, ...) {
+    char buffer[1024];
+    size_t nbytes = sizeof(buffer);
+
+    va_list va;
+    va_start(va, fmt);
+    char *formatted = vasnprintf(buffer, &nbytes, fmt, va);
+    va_end(va);
+
+    float x = NEXTUI_LIST_X + NEXTUI_BUTTON_MARGIN;
+    float y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + (NEXTUI_BUTTON_MARGIN * 2);
+
+    rdpq_text_printn(
+        &(rdpq_textparms_t) {
+            .style_id = STL_DEFAULT,
+            .width = VISIBLE_AREA_WIDTH - (NEXTUI_BUTTON_MARGIN * 2),
+            .height = NEXTUI_HINT_Y - y - NEXTUI_BUTTON_MARGIN,
+            .align = ALIGN_LEFT,
+            .valign = VALIGN_TOP,
+            .wrap = WRAP_WORD,
+        },
+        font,
+        x,
+        y,
+        formatted,
+        nbytes
+    );
+
+    if (formatted != buffer) {
+        free(formatted);
+    }
+}
+
+void ui_components_nextui_row_draw (float y, const char *label, const char *value, float right_edge) {
+    ui_components_nextui_pill_text_draw(
+        FNT_NEXTUI_SMALL, STL_DEFAULT,
+        NEXTUI_LIST_X + NEXTUI_BUTTON_MARGIN, y, 0, 30,
+        ALIGN_LEFT, label
+    );
+    float value_width = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, value);
+    ui_components_nextui_pill_text_draw(
+        FNT_NEXTUI_SMALL, STL_GRAY,
+        right_edge - value_width, y, 0, 30,
+        ALIGN_LEFT, value
+    );
 }

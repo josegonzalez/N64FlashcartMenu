@@ -4,15 +4,16 @@
 #include "utils/fs.h"
 
 
-static rdpq_font_t *nextui_fonts[3];
+static rdpq_font_t *nextui_fonts[4];
 
 static const struct {
     menu_font_type_t font_id;
     const char *path;
-} nextui_font_files[3] = {
+} nextui_font_files[4] = {
     { FNT_NEXTUI_LARGE, "rom:/BPreplayBold-32.font64" },
     { FNT_NEXTUI_MEDIUM, "rom:/BPreplayBold-24.font64" },
     { FNT_NEXTUI_SMALL, "rom:/BPreplayBold-20.font64" },
+    { FNT_NEXTUI_TINY, "rom:/BPreplayBold-16.font64" },
 };
 
 static void register_font_styles (rdpq_font_t *font) {
@@ -46,7 +47,7 @@ void fonts_init (char *custom_font_path) {
 }
 
 void fonts_theme_load (void) {
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
         if (nextui_fonts[i]) {
             continue;
         }
@@ -57,7 +58,7 @@ void fonts_theme_load (void) {
 }
 
 void fonts_theme_unload (void) {
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
         if (!nextui_fonts[i]) {
             continue;
         }
