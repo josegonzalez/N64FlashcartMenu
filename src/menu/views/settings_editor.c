@@ -36,6 +36,13 @@ static void set_theme_type (menu_t *menu, void *arg) {
     }
 }
 
+static void set_show_only_supported_files_type (menu_t *menu, void *arg) {
+    menu->settings.show_only_supported_files = (bool)(uintptr_t)(arg);
+    settings_save(&menu->settings);
+
+    menu->browser.reload = true;
+}
+
 static void set_protected_entries_type (menu_t *menu, void *arg) {
     menu->settings.show_protected_entries = (bool)(uintptr_t)(arg);
     settings_save(&menu->settings);
@@ -152,6 +159,18 @@ static component_context_menu_t set_loading_progress_bar_enabled_context_menu = 
     COMPONENT_CONTEXT_MENU_LIST_END,
 }};
 #endif
+
+static int get_show_only_supported_files_current_selection (menu_t *menu) {
+    return menu->settings.show_only_supported_files ? 0 : 1;
+}
+
+static component_context_menu_t set_show_only_supported_files_type_context_menu = {
+    .get_default_selection = get_show_only_supported_files_current_selection,
+    .list = {
+        {.text = "On", .action = set_show_only_supported_files_type, .arg = (void *)(uintptr_t)(true) },
+        {.text = "Off", .action = set_show_only_supported_files_type, .arg = (void *)(uintptr_t)(false) },
+    COMPONENT_CONTEXT_MENU_LIST_END,
+}};
 
 static int get_protected_entries_current_selection (menu_t *menu) {
     return menu->settings.show_protected_entries ? 0 : 1;
@@ -316,6 +335,7 @@ static component_context_menu_t set_theme_type_context_menu = {
 static component_context_menu_t options_context_menu = { .list = {
     { .text = "Menu Theme", .submenu = &set_theme_type_context_menu },
     { .text = "Show Hidden Files", .submenu = &set_protected_entries_type_context_menu },
+    { .text = "Only Supported Files", .submenu = &set_show_only_supported_files_type_context_menu },
     { .text = "Sound Effects", .submenu = &set_soundfx_enabled_type_context_menu },
     { .text = "Background Music", .submenu = &set_bgm_enabled_type_context_menu },
     { .text = "Use Saves Folder", .submenu = &set_use_saves_folder_type_context_menu },
@@ -357,6 +377,7 @@ typedef struct {
 } settings_row_t;
 
 static bool get_protected_entries (menu_t *menu) { return menu->settings.show_protected_entries; }
+static bool get_show_only_supported_files (menu_t *menu) { return menu->settings.show_only_supported_files; }
 static bool get_soundfx_enabled (menu_t *menu) { return menu->settings.soundfx_enabled; }
 static bool get_bgm_enabled (menu_t *menu) { return menu->settings.bgm_enabled; }
 static bool get_use_saves_folder (menu_t *menu) { return menu->settings.use_saves_folder; }
@@ -382,6 +403,7 @@ static const settings_row_t nextui_rows[] = {
     { "N64 Information", "Details about the console", ROW_VIEW, NULL, NULL, MENU_MODE_SYSTEM_INFO },
     { "Menu Theme", "Switch between the Classic and NextUI look", ROW_THEME, NULL, set_theme_type, 0 },
     { "Show Hidden Files", "Show system files and hidden entries in the browser", ROW_TOGGLE, get_protected_entries, set_protected_entries_type, 0 },
+    { "Show Only Supported Files", "Hide files the menu cannot load or open", ROW_TOGGLE, get_show_only_supported_files, set_show_only_supported_files_type, 0 },
     { "Sound Effects", "Play sounds when navigating the menu", ROW_TOGGLE, get_soundfx_enabled, set_soundfx_enabled_type, 0 },
     { "Background Music", "Play music while in the menu", ROW_TOGGLE, get_bgm_enabled, set_bgm_enabled_type, 0 },
     { "Use Saves Folder", "Store ROM saves in a separate saves folder", ROW_TOGGLE, get_use_saves_folder, set_use_saves_folder_type, 0 },

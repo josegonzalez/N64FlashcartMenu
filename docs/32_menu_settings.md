@@ -50,6 +50,10 @@ chflags nohidden /path/to/file
 ls -lO /path/to/file
 ```
 
+### Show Only Supported Files
+
+Hides files the menu cannot load or open (anything that is not a ROM, disk image, save, cheat, patch, image, music, text or archive file). Directories are always shown. This setting is OFF by default and applies to both themes.
+
 ### Use Save Folders
 
 Controls whether N64FlashcartMenu should use `/saves` folders to store ROM save data. This setting is ON by default.

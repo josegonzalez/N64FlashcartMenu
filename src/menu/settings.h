@@ -25,6 +25,9 @@ typedef struct {
     /** @brief Show files/directories that are filtered in the browser */
     bool show_protected_entries;
 
+    /** @brief Hide files the menu cannot load or open */
+    bool show_only_supported_files;
+
     /** @brief Default directory to navigate to when menu loads */
     char *default_directory;
 
