@@ -108,7 +108,8 @@ NEXTUI_FONTS = $(foreach size,$(NEXTUI_FONT_SIZES),$(FILESYSTEM_DIR)/BPreplayBol
 IMAGES = \
 	pill_cap_60.png \
 	pill_cap_40.png \
-	btn_circle_40.png
+	btn_circle_40.png \
+	folder_icon.png
 
 SOUNDS_WAV = \
 	cursorsound.wav \
@@ -136,7 +137,7 @@ $(MINIZ_OBJS): N64_CFLAGS+=-Wno-unused-function -fcompare-debug-second
 $(SPNG_OBJS): N64_CFLAGS+=-DSPNG_USE_MINIZ -fcompare-debug-second
 $(FILESYSTEM_DIR)/Firple-Bold.font64: MKFONT_FLAGS+=--compress 1 --outline 1 --size 15 --charset $(ASSETS_DIR)/fonts/charset.txt --ellipsis 2026,1
 MKFONT_FLAGS_NEXTUI = --compress 1 --charset $(ASSETS_DIR)/fonts/charset-nextui.txt --ellipsis 2026,1
-$(FILESYSTEM_DIR)/pill_cap_60.sprite $(FILESYSTEM_DIR)/pill_cap_40.sprite $(FILESYSTEM_DIR)/btn_circle_40.sprite: MKSPRITE_FLAGS=--format IA16
+$(FILESYSTEM_DIR)/pill_cap_60.sprite $(FILESYSTEM_DIR)/pill_cap_40.sprite $(FILESYSTEM_DIR)/btn_circle_40.sprite $(FILESYSTEM_DIR)/folder_icon.sprite: MKSPRITE_FLAGS=--format IA16
 $(FILESYSTEM_DIR)/%.wav64: AUDIOCONV_FLAGS=--wav-compress 1
 
 $(@info $(shell mkdir -p ./$(FILESYSTEM_DIR) &> /dev/null))

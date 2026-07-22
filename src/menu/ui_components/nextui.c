@@ -78,6 +78,13 @@ void ui_components_nextui_pill_draw (float x, float y, float w, float h, color_t
     rdpq_mode_pop();
 }
 
+void ui_components_nextui_tinted_sprite_draw (sprite_t *sprite, float x, float y, float scale, color_t color) {
+    rdpq_mode_push();
+        tinted_blit_mode(color);
+        rdpq_sprite_blit(sprite, x, y, &(rdpq_blitparms_t) { .scale_x = scale, .scale_y = scale });
+    rdpq_mode_pop();
+}
+
 float ui_components_nextui_text_width (menu_font_type_t font, const char *text) {
     if (!text || !text[0]) {
         return 0;

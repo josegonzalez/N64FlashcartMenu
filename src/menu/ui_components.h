@@ -468,6 +468,17 @@ void ui_components_nextui_free (void);
 void ui_components_nextui_pill_draw (float x, float y, float w, float h, color_t color);
 
 /**
+ * @brief Draw a sprite tinted with a solid color (alpha from the sprite).
+ *
+ * @param sprite The sprite to draw.
+ * @param x Left coordinate.
+ * @param y Top coordinate.
+ * @param scale Uniform scale factor.
+ * @param color Tint color.
+ */
+void ui_components_nextui_tinted_sprite_draw (sprite_t *sprite, float x, float y, float scale, color_t color);
+
+/**
  * @brief Measure the width of a single line of text in the given font.
  *
  * @param font The font to measure with.
