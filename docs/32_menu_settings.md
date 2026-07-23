@@ -21,7 +21,8 @@ Switches between the classic look and the [NextUI theme](./20_nextui_theme.md). 
 
 Shows any N64FlashcartMenu system-related and hidden files/folders. This setting is OFF by default.
 
-Besides system-related files, the File Browser respects FAT hidden attributes, allowing you to hide files and folders from the file list. This is useful for organizing your SD card and keeping system-related, homebrew-related, or temporary files out of sight.
+> [!WARNING]
+> FAT hidden attributes are **not currently honored**: the check exists in the code but is disabled, so files hidden with the methods below still appear in the browser. Files and folders whose names start with a dot are hidden, as are the system-related entries listed above. The instructions below are kept for when the FAT attribute check is re-enabled.
 
 #### Setting Hidden Attribute on Windows
 

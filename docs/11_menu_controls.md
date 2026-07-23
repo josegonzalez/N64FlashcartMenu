@@ -5,6 +5,9 @@ All menu interactions are performed using the controller and its associated butt
 ### File Browser
 See [File Browser operations](31_file_browser.md) for additional information.
 
+> [!NOTE]
+> The optional [NextUI theme](./20_nextui_theme.md) changes some browser controls: the list wraps at both ends, `Left`/`Right` page through the list instead of switching tabs, and History and Favorites are opened as folders at the SD card root rather than with `C-Left`/`C-Right`.
+
 #### Fast scroll
 Press either the `C-Up` or `C-Down` buttons to scroll by pages, rather than by elements.
 

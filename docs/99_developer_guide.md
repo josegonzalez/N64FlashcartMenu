@@ -137,6 +137,24 @@ For ease of development and debugging, the N64FlashcartMenu ROM can run in the [
 * Add the required file to the correct folder on your SD card.
 
 
+### Emulator visual testing
+
+Test fixtures under `tests/fixtures/` (fake ROMs with valid headers, box art, backgrounds and menu config variants) can be baked into the ROM filesystem:
+
+```bash
+TEST_FS=1 make
+```
+
+Under emulators the menu's storage falls back to the embedded `rom:/` filesystem, so the fixtures appear as the SD card contents. `TEST_THEME` selects the baked `config.ini` variant (`nextui` by default; `classic` and `nextuiroot` are also provided). Regenerate the fixtures with `python3 tests/make_fixtures.py` (requires ImageMagick).
+
+Because emulator control interfaces typically cannot inject controller input, dev-only build flags can boot the menu directly into a specific view for screenshots:
+
+```bash
+FLAGS="-DDEV_INITIAL_MODE=MENU_MODE_SETTINGS_EDITOR" TEST_FS=1 make
+```
+
+Additional flags: `-DDEV_INITIAL_ROM` primes the ROM load screen with a fixture ROM, `-DDEV_INITIAL_ENTRY` fakes a highlighted browser entry (used by the music player), and `-DDEV_INITIAL_IMAGE` boots the image viewer with the fixture background. Touch `src/menu/views/startup.c` when changing these flags so the object recompiles.
+
 ### How to add debug code
 Within the code, use the `debugf` command, and then deploy using a debug build e.g. `make run-debug`.
 
