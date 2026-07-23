@@ -81,7 +81,7 @@ With the NextUI theme active, pressing `Start` opens a full-screen settings list
 
 ### Display names
 
-The browser cleans up file names the same way NextUI does: file extensions and trailing tag groups like `(USA)` or `[!]` are hidden, so `GoldenEye 007 (USA).z64` shows as `GoldenEye 007`. When two entries would end up with the same cleaned name (for example the same game in two formats), both show their full filename so they stay distinguishable.
+The browser cleans up file names the same way NextUI does: file extensions and trailing tag groups like `(USA)` or `[!]` are hidden, so `GoldenEye 007 (USA).z64` shows as `GoldenEye 007`. When two entries would end up with the same cleaned name (for example the same game in two formats), both show their full filename so they stay distinguishable. A selected name too long for its row scrolls horizontally (marquee) instead of being cut off.
 
 Files and folders can also be ordered manually with NextUI's `N) ` prefix convention: a name starting with digits and a closing parenthesis (e.g. `01) Wave Race 64 (USA).z64`) sorts by that prefix but displays without it. Use zero-padded numbers (`01)`, `02)`, ... rather than `1)`, `2)`) so ten and up order correctly.
 

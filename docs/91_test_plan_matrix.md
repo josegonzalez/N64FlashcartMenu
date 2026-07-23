@@ -99,6 +99,8 @@ This matrix verifies that the menu displays correctly at boot and when launching
 | **Cheat Codes** | Datel Cheat Application | ✓ | ✓ | Parser & installation validation |
 | **ROM Patches** | Patch Application | ✓ | ✓ | Feature validation |
 | **Save Data** | Game Save Persistence | ✓ | ✓ | Critical system feature |
+| **NextUI Theme** | Theme toggle, browser art, backgrounds | ✓ | ✓ | Art caching under memory pressure needs Jumper Pak testing |
+| **Art Cache Write-back** | `.cache` sidecar creation on SD | ✓ | ✓ | Cannot be tested in emulators (read-only storage) |
 
 ## Test Coverage Checklist
 
@@ -107,6 +109,15 @@ This matrix verifies that the menu displays correctly at boot and when launching
 - [ ] ROM detection (region, CIC type, save type)
 - [ ] Settings persistence across power cycles
 - [ ] Audio playback (menu sounds & MP3 player)
+
+**NextUI Theme:**
+- [ ] Theme toggle (classic <-> NextUI) persists and applies immediately
+- [ ] Browser box art (`.sprite`, `.media` PNG, metadata fallback) and `.cache` write-back on SD
+- [ ] Per-folder backgrounds and folder art
+- [ ] History/Favorites virtual folders at root
+- [ ] Marquee scrolling of long selected names
+- [ ] Settings tree navigation (B returns to settings from RTC/info screens)
+- [ ] Show Only Supported Files filter (both themes)
 
 **ROM & Content Loading:**
 - [ ] N64 ROM loading and execution on all regions
