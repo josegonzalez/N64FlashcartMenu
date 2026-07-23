@@ -7,7 +7,7 @@ The File Browser allows you to navigate and manage files on your N64 flashcart. 
 ### Features
 
 - **File and folder navigation**: Browse through directories and files on your flashcart.
-- **File operations**: Perform operations such as delete and show properties.
+- **File operations**: Perform operations such as delete, show properties and add to favorites.
 - **File information**: View detailed information about each file, including size and date modified.
 - **Load files**: Load files from the file system.
 - **Extract files**: Extract files from ZIP archives.
@@ -25,13 +25,14 @@ The File Browser allows you to navigate and manage files on your N64 flashcart. 
 2. **Performing File Operations**:
    - Highlight the file or directory you want to operate on.
    - Press the `R` Button to open the operations menu.
-   - Select the desired operation (delete, show properties, set as default, extract) and follow the on-screen prompts.
+   - Select the desired operation (show properties, add to favorites, delete, set as default, extract) and follow the on-screen prompts.
 
 3. **Viewing Settings menu**:
    - Press the `Z` Button to display the menu.
 
 4. **Switching tabs**:
    - Press the `C-Right` and `C-Left` Buttons to switch between the file browser, favorites and history tabs.
+   - With the [NextUI theme](./20_nextui_theme.md) enabled there are no tabs: History and Favorites appear as folders at the SD card root whenever they have content, and `Left`/`Right` page through the list instead.
 
 5. **Extract files**:
    - Press the `A` Button on a ZIP file to open the archive.
