@@ -43,6 +43,7 @@ SRCS = \
 	menu/actions.c \
 	menu/bookkeeping.c \
 	menu/collections.c \
+	menu/nextui_palette.c \
 	menu/cart_load.c \
 	menu/datel_codes.c \
 	menu/disk_info.c \
@@ -70,6 +71,9 @@ SRCS = \
 	menu/views/browser.c \
 	menu/views/collections.c \
 	menu/views/credits.c \
+	menu/views/nextui_colors.c \
+	menu/views/nextui_color_editor.c \
+	menu/views/nextui_palette_view.c \
 	menu/views/datel_code_editor.c \
 	menu/views/error.c \
 	menu/views/extract_file.c \
@@ -152,6 +156,14 @@ $(FILESYSTEM_DIR)/%.sprite: $(ASSETS_DIR)/images/%.png
 	@echo "    [SPRITE] $@"
 	@$(N64_MKSPRITE) $(MKSPRITE_FLAGS) -o $(dir $@) "$<"
 
+# Built-in NextUI color palettes, baked to rom:/palettes.
+FILESYSTEM += nextui-palettes
+nextui-palettes:
+	@echo "    [PALETTES] $(FILESYSTEM_DIR)/palettes"
+	@mkdir -p $(FILESYSTEM_DIR)/palettes
+	@cp $(ASSETS_DIR)/palettes/*.txt $(FILESYSTEM_DIR)/palettes/
+.PHONY: nextui-palettes
+
 # Test fixture support: TEST_FS=1 bakes tests/fixtures into the ROM filesystem
 # so the emulator storage fallback (rom:/) exercises the browser. TEST_THEME
 # selects which config.ini variant is used (nextui by default).
@@ -166,6 +178,7 @@ test-fixtures:
 	@cp -R tests/fixtures/menu/metadata $(FILESYSTEM_DIR)/menu/metadata
 	@cp "tests/fixtures/menu/config.$(TEST_THEME).ini" $(FILESYSTEM_DIR)/menu/config.ini
 	@cp tests/fixtures/menu/history.ini $(FILESYSTEM_DIR)/menu/history.ini
+	@if [ -d tests/fixtures/menu/palettes ]; then cp -R tests/fixtures/menu/palettes $(FILESYSTEM_DIR)/menu/palettes; fi
 	@if [ -d tests/fixtures/Collections ]; then cp -R tests/fixtures/Collections $(FILESYSTEM_DIR)/Collections; fi
 	@if [ -d tests/fixtures/.media ]; then cp -R tests/fixtures/.media $(FILESYSTEM_DIR)/.media; fi
 .PHONY: test-fixtures

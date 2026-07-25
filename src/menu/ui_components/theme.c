@@ -6,10 +6,14 @@
 #include "theme.h"
 
 #define THEME_NAME_NEXTUI       "nextui"
-#define THEME_DEFAULT_ACCENT    RGBA32(0x4A, 0x4A, 0x4A, 0xFF)
+
+// NextUI stock palette, used when a configured color fails to parse.
+static const char *stock_colors[THEME_COLOR_COUNT] = {
+    "FFFFFF", "9B2257", "1E2329", "FFFFFF", "000000", "FFFFFF", "000000",
+};
 
 static menu_theme_t current_theme = MENU_THEME_CLASSIC;
-static color_t accent_color = THEME_DEFAULT_ACCENT;
+static color_t theme_colors[THEME_COLOR_COUNT];
 
 static int parse_hex_digit (char c) {
     if (c >= '0' && c <= '9') { return c - '0'; }
@@ -18,19 +22,25 @@ static int parse_hex_digit (char c) {
     return -1;
 }
 
-static bool parse_accent_color (const char *hex, color_t *color) {
+bool theme_parse_hex_color (const char *hex, color_t *out) {
     if (!hex) {
         return false;
     }
     if (hex[0] == '#') {
         hex += 1;
+    } else if (hex[0] == '0' && (hex[1] == 'x' || hex[1] == 'X')) {
+        hex += 2;
     }
-    if (strlen(hex) != 6) {
+
+    size_t length = strlen(hex);
+    if (length != 6 && length != 8) {
         return false;
     }
 
-    uint8_t channels[3];
-    for (int i = 0; i < 3; i++) {
+    // An 8 digit value carries an alpha byte; the theme always tints
+    // opaquely, so it is parsed for validity and dropped.
+    uint8_t channels[4];
+    for (size_t i = 0; i < (length / 2); i++) {
         int high = parse_hex_digit(hex[i * 2]);
         int low = parse_hex_digit(hex[(i * 2) + 1]);
         if (high < 0 || low < 0) {
@@ -39,7 +49,7 @@ static bool parse_accent_color (const char *hex, color_t *color) {
         channels[i] = (high << 4) | low;
     }
 
-    *color = RGBA32(channels[0], channels[1], channels[2], 0xFF);
+    *out = RGBA32(channels[0], channels[1], channels[2], 0xFF);
     return true;
 }
 
@@ -49,8 +59,10 @@ void theme_init (settings_t *settings) {
         current_theme = MENU_THEME_NEXTUI;
     }
 
-    if (!parse_accent_color(settings->theme_accent_color, &accent_color)) {
-        accent_color = THEME_DEFAULT_ACCENT;
+    for (int i = 0; i < THEME_COLOR_COUNT; i++) {
+        if (!theme_parse_hex_color(settings->theme_color[i], &theme_colors[i])) {
+            theme_parse_hex_color(stock_colors[i], &theme_colors[i]);
+        }
     }
 }
 
@@ -63,7 +75,15 @@ bool theme_is_nextui (void) {
 }
 
 color_t theme_accent_color (void) {
-    return accent_color;
+    return theme_colors[THEME_COLOR_ACCENT];
+}
+
+color_t theme_color (theme_color_slot_t slot) {
+    return theme_colors[slot];
+}
+
+const char *theme_color_default (theme_color_slot_t slot) {
+    return stock_colors[slot];
 }
 
 const char *theme_trim_sorting_meta (const char *name) {

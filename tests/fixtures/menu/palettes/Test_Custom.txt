@@ -1,0 +1,9 @@
+version=1
+name=Test Custom
+color1=0x00FF88FF
+color2=0x005533FF
+color3=0x00221AFF
+color4=0xCCFFEEFF
+color5=0x002211FF
+color6=0x88CCAAFF
+color7=0x001108FF

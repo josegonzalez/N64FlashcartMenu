@@ -11,6 +11,7 @@
 
 #include "../ui_components.h"
 #include "../menu_state.h"
+#include "../ui_components/theme.h"
 
 /**
  * @addtogroup view
@@ -338,6 +339,61 @@ void view_collections_init(menu_t *menu);
  * @param display Pointer to the display surface.
  */
 void view_collections_display(menu_t *menu, surface_t *display);
+
+/**
+ * @brief Initialize the NextUI theme colors hub view.
+ *
+ * @param menu Pointer to the menu structure.
+ */
+void view_nextui_colors_init(menu_t *menu);
+
+/**
+ * @brief Display the NextUI theme colors hub view.
+ *
+ * @param menu Pointer to the menu structure.
+ * @param display Pointer to the display surface.
+ */
+void view_nextui_colors_display(menu_t *menu, surface_t *display);
+
+/**
+ * @brief Initialize the NextUI palette picker view.
+ *
+ * @param menu Pointer to the menu structure.
+ */
+void view_nextui_palette_init(menu_t *menu);
+
+/**
+ * @brief Display the NextUI palette picker view.
+ *
+ * @param menu Pointer to the menu structure.
+ * @param display Pointer to the display surface.
+ */
+void view_nextui_palette_display(menu_t *menu, surface_t *display);
+
+/**
+ * @brief Initialize the NextUI color slot editor view.
+ *
+ * @param menu Pointer to the menu structure.
+ */
+void view_nextui_color_editor_init(menu_t *menu);
+
+/**
+ * @brief Display the NextUI color slot editor view.
+ *
+ * @param menu Pointer to the menu structure.
+ * @param display Pointer to the display surface.
+ */
+void view_nextui_color_editor_display(menu_t *menu, surface_t *display);
+
+/**
+ * @brief Open the NextUI color editor for one color slot.
+ *
+ * Stashes the slot and requests the editor view.
+ *
+ * @param menu Pointer to the menu structure.
+ * @param slot The color slot to edit.
+ */
+void nextui_color_editor_open(menu_t *menu, theme_color_slot_t slot);
 
 /**
  * @brief Initialize the collection contents view.

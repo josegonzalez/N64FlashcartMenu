@@ -396,12 +396,6 @@
 /** @brief Vertical center for browser box art. */
 #define NEXTUI_ART_CENTER_Y             (DISPLAY_CENTER_Y)
 
-/** @brief Selection pill fill color. */
-#define NEXTUI_PILL_COLOR               RGBA32(0xFF, 0xFF, 0xFF, 0xFF)
-/** @brief Unselected list text color. */
-#define NEXTUI_LIST_TEXT_COLOR          RGBA32(0xFF, 0xFF, 0xFF, 0xFF)
-/** @brief Button glyph letter color (near-black on the white circle). */
-#define NEXTUI_GLYPH_TEXT_COLOR         RGBA32(0x1E, 0x23, 0x29, 0xFF)
 /** @brief Lighter background dim overlay used by the NextUI theme. */
 #define NEXTUI_BACKGROUND_OVERLAY_COLOR RGBA32(0x00, 0x00, 0x00, 0x60)
 
