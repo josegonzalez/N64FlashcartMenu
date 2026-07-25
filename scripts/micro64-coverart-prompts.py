@@ -20,8 +20,17 @@ collage and hero compositions depict game-specific characters; genre stays
 generic. Restrict output to specific categories with repeatable --category NAME
 (case-insensitive substring), or see every name with --list.
 
+Beyond the micro-64 genres, the script also emits covers for non-genre menu
+categories: the whole "N64", one per supported emulator (NES, SNES, Game Boy,
+Game Boy Color, Sega Master System, Game Gear, Fairchild Channel F) and the
+NextUI virtual folders "Collections", "History" and "Favorites". The N64 and
+emulator covers show the console/handheld hardware itself (text is still
+excluded); the menu-folder covers stay hardware-free. These carry no game list,
+ignore --composition, and are always available even without network access.
+
 Examples:
     uv run scripts/micro64-coverart-prompts.py --list
+    uv run scripts/micro64-coverart-prompts.py --category N64 --category Favorites
     uv run scripts/micro64-coverart-prompts.py --category Racing \\
         --generator midjourney --style boxart
     uv run scripts/micro64-coverart-prompts.py --generator sd --style lowpoly \\
@@ -132,6 +141,94 @@ GENRE_SCENES = {
 }
 
 
+# Non-genre "special" categories, in output order: the whole-system N64 cover,
+# one per supported emulator (per-console), then the three NextUI virtual-folder
+# icons. Each carries its own scene, a `topic` phrase (used in the prompt as
+# "Cover art for <topic>") and a `hardware` flag. hardware=True lets the cover
+# depict the console/handheld itself (text stays excluded); hardware=False keeps
+# it hardware-free like the genre covers. These have no game list and ignore the
+# --composition mode.
+SPECIAL_SECTIONS = {
+    "N64": {
+        "topic": "the Nintendo 64 as a whole",
+        "hardware": True,
+        "scene": ("a heroic three-quarter product shot of the classic Nintendo 64 "
+                  "home console beside its distinctive three-handled controller on "
+                  "a dramatic pedestal, bold red, blue, green and yellow rim "
+                  "lighting, faint low-poly 3D worlds glowing in the background"),
+    },
+    "NES": {
+        "topic": "the Nintendo Entertainment System (NES)",
+        "hardware": True,
+        "scene": ("a heroic shot of a boxy 1980s 8-bit home game console and its "
+                  "rectangular two-button controller on a pedestal, warm retro "
+                  "lighting, blocky 8-bit pixel sprites drifting behind"),
+    },
+    "SNES": {
+        "topic": "the Super Nintendo (SNES)",
+        "hardware": True,
+        "scene": ("a heroic shot of a rounded early-1990s 16-bit home console and "
+                  "its curved multi-button controller, soft grey-and-purple "
+                  "styling, richly colored 16-bit sprites and a sweeping curved "
+                  "horizon behind"),
+    },
+    "Game Boy": {
+        "topic": "the Game Boy handheld",
+        "hardware": True,
+        "scene": ("a heroic shot of a chunky grey brick-style handheld with a small "
+                  "dot-matrix screen glowing, a four-shade green pixel world "
+                  "radiating from the display"),
+    },
+    "Game Boy Color": {
+        "topic": "the Game Boy Color handheld",
+        "hardware": True,
+        "scene": ("a heroic shot of a compact translucent-colored handheld with a "
+                  "bright pixel screen, vivid candy-colored limited-palette pixel "
+                  "art bursting from the display"),
+    },
+    "Sega Master System": {
+        "topic": "the Sega Master System",
+        "hardware": True,
+        "scene": ("a heroic shot of a sleek black-and-red 1980s 8-bit home console "
+                  "and its angular controller, bold blue and red lighting, crisp "
+                  "8-bit arcade sprites behind"),
+    },
+    "Game Gear": {
+        "topic": "the Game Gear handheld",
+        "hardware": True,
+        "scene": ("a heroic shot of a wide black landscape-format handheld with a "
+                  "glowing backlit color screen, colorful 8-bit arcade pixels "
+                  "spilling from the display"),
+    },
+    "Fairchild Channel F": {
+        "topic": "the Fairchild Channel F",
+        "hardware": True,
+        "scene": ("a heroic shot of a wood-grain 1970s console with two "
+                  "plunger-style joystick controllers, warm amber lighting, "
+                  "ultra-simple blocky glowing rectangles on a black field behind"),
+    },
+    "Collections": {
+        "topic": "the game Collections menu",
+        "hardware": False,
+        "scene": ("a neatly curated gallery wall of framed cover-art panels "
+                  "arranged in a tidy grid, a few highlighted by a warm spotlight, "
+                  "evoking hand-picked lists"),
+    },
+    "History": {
+        "topic": "the Recently Played / History menu",
+        "hardware": False,
+        "scene": ("a glowing hourglass and sweeping clock hands trailing a fading "
+                  "ribbon of past adventures, warm nostalgic amber light"),
+    },
+    "Favorites": {
+        "topic": "the Favorites menu",
+        "hardware": False,
+        "scene": ("a single radiant golden star haloed in soft light against a deep "
+                  "starry night sky, smaller stars orbiting it"),
+    },
+}
+
+
 # Style presets. `phrase` is descriptive prose (model-agnostic / midjourney);
 # `sd_tags` is the comma-tag equivalent and `negative` its negative prompt.
 STYLES = {
@@ -182,6 +279,15 @@ EXCLUSIONS = ("Do not include any text, letters, words, numbers, titles, caption
 NO_LIST = ("text, letters, words, numbers, title, caption, logo, watermark, "
            "signature, game console, controller, gamepad, joystick, cartridge, "
            "silhouette")
+
+# Text-only variants for the system/emulator covers, which deliberately DO show
+# hardware (the console/handheld is the hero). The text/logo ban stays; the
+# console/controller/cartridge ban is dropped. Genres and the hardware-free
+# menu-folder covers keep the full EXCLUSIONS / NO_LIST above.
+EXCLUSIONS_TEXT = ("Do not include any text, letters, words, numbers, titles, "
+                   "captions, logos or watermarks.")
+NO_LIST_TEXT = ("text, letters, words, numbers, title, caption, logo, watermark, "
+                "signature")
 
 # Alternate framing for the collage composition, which fills the frame instead
 # of centering on a single subject.
@@ -261,33 +367,68 @@ def aspect_ratio(w: int, h: int) -> str:
     return f"{w // g}:{h // g}"
 
 
-def build_prompt(name: str, games: list[str], style_key: str, generator: str,
+def build_prompt(name: str, section: dict, style_key: str, generator: str,
                  composition: str, w: int, h: int) -> str:
-    """Compose one cover-art prompt for a category in the chosen generator's form."""
+    """Compose one cover-art prompt for a category in the chosen generator's form.
+
+    Genre sections run through compose() and embed their game list. "Special"
+    sections (the system/emulator/menu-folder covers) carry their own scene and
+    topic, skip the game-list clause, ignore --composition, and - when their
+    hardware flag is set - relax the console/controller/cartridge exclusion so
+    the console or handheld can be the hero.
+    """
     style = STYLES[style_key]
-    subject, framing, games_label = compose(name, games, composition)
-    games_clause = f"Games in this collection ({games_label}): {', '.join(games)}."
+    games = section["titles"]
+    special = section.get("special")
     ratio = aspect_ratio(w, h)
 
+    if special:
+        topic = special["topic"]
+        lead = "Cover art for"
+        sd_topic = name
+        subject = special["scene"]
+        framing = FRAMING
+        games_label = ""
+        exclusions = EXCLUSIONS_TEXT if special["hardware"] else EXCLUSIONS
+        no_list = NO_LIST_TEXT if special["hardware"] else NO_LIST
+    else:
+        topic = f"the {name} genre"
+        lead = "N64-themed cover art for"
+        sd_topic = f"{name} genre"
+        subject, framing, games_label = compose(name, games, composition)
+        exclusions, no_list = EXCLUSIONS, NO_LIST
+
+    games_clause = ""
+    if games:
+        games_clause = (f"Games in this collection ({games_label}): "
+                        f"{', '.join(games)}.")
+
     if generator == "midjourney":
-        core = (f"N64-themed cover art for the {name} genre: {subject}, "
-                f"{style['phrase']}, {framing}. {EXCLUSIONS} {games_clause}")
-        return f"{core} --no {NO_LIST} --ar {ratio} --v 6"
+        core = (f"{lead} {topic}: {subject}, "
+                f"{style['phrase']}, {framing}. {exclusions}")
+        if games_clause:
+            core += f" {games_clause}"
+        return f"{core} --no {no_list} --ar {ratio} --v 6"
 
     if generator == "sd":
-        positive = (f"{name} genre cover art, {subject}, {style['sd_tags']}, "
+        positive = (f"{sd_topic} cover art, {subject}, {style['sd_tags']}, "
                     f"{framing}, portrait {w}x{h}, masterpiece, best quality, "
                     f"highly detailed, sharp focus")
-        return (f"{positive}\n"
-                f"Negative prompt: {style['negative']}, {NO_LIST}\n"
-                f"Settings: portrait {w}x{h} ({ratio}).\n"
-                f"{games_clause}")
+        lines = [positive,
+                 f"Negative prompt: {style['negative']}, {no_list}",
+                 f"Settings: portrait {w}x{h} ({ratio})."]
+        if games_clause:
+            lines.append(games_clause)
+        return "\n".join(lines)
 
     # model-agnostic (default)
-    return (f"N64-themed cover art for the {name} genre. "
-            f"{subject[0].upper()}{subject[1:]}, {style['phrase']}, {framing}. "
-            f"{EXCLUSIONS} Portrait orientation, {ratio} aspect ratio "
-            f"({w}x{h} pixels). {games_clause}")
+    prompt = (f"{lead} {topic}. "
+              f"{subject[0].upper()}{subject[1:]}, {style['phrase']}, {framing}. "
+              f"{exclusions} Portrait orientation, {ratio} aspect ratio "
+              f"({w}x{h} pixels).")
+    if games_clause:
+        prompt += f" {games_clause}"
+    return prompt
 
 
 def main() -> int:
@@ -321,19 +462,36 @@ def main() -> int:
                     help="Cached copy of the genre rundown page")
     args = ap.parse_args()
 
-    sections = parse_sections(fetch_page(args.cache))
+    try:
+        sections = parse_sections(fetch_page(args.cache))
+        if not sections:
+            print("warning: no genre sections parsed from the page",
+                  file=sys.stderr)
+    except Exception as exc:  # network/parse failure - still emit the specials
+        print(f"warning: could not load genre page ({exc}); "
+              f"emitting special categories only", file=sys.stderr)
+        sections = {}
+
+    # Append the non-genre special categories (system/emulator/menu-folder
+    # covers). They carry no game list and are always available, even offline.
+    for special_name, meta in SPECIAL_SECTIONS.items():
+        sections[special_name] = {"expected": 0, "titles": [], "special": meta}
+
     if not sections:
-        print("error: no genre sections parsed from the page", file=sys.stderr)
+        print("error: no categories to emit", file=sys.stderr)
         return 1
 
     for name, sec in sections.items():
+        if sec.get("special"):
+            continue
         if len(sec["titles"]) != sec["expected"]:
             print(f"warning: '{name}' lists {len(sec['titles'])} titles, "
                   f"heading says {sec['expected']}", file=sys.stderr)
 
     if args.list:
-        for name in sections:
-            print(f"{name} ({len(sections[name]['titles'])})")
+        for name, sec in sections.items():
+            tag = "special" if sec.get("special") else str(len(sec["titles"]))
+            print(f"{name} ({tag})")
         return 0
 
     wanted = [n.lower() for n in args.category]
@@ -345,7 +503,7 @@ def main() -> int:
 
     blocks = []
     for name in selected:
-        prompt = build_prompt(name, sections[name]["titles"], args.style,
+        prompt = build_prompt(name, sections[name], args.style,
                               args.generator, args.composition,
                               args.width, args.height)
         if args.format == "markdown":
