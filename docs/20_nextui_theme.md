@@ -15,16 +15,37 @@ theme=nextui
 
 Set `theme=classic` (or remove the key) to return to the classic look.
 
-### Accent color
+### Colors and palettes
 
-The chrome pills (button hints, title pills, selected settings row) use a configurable accent color. The default is a dark gray matching NextUI's look. To change it, edit `sd:/menu/config.ini`:
+The theme's colors follow NextUI's seven configurable slots, defaulting to NextUI's stock look (magenta `9B2257` accent):
 
-```ini
-[menu]
-theme_accent_color=9B2257
+| Slot | Meaning |
+|---|---|
+| Main Color | Selection pill, button circles, progress fills |
+| Primary Accent | Chrome pills and the folder placeholder tint |
+| Secondary Accent | Button glyph letters |
+| List Text | Unselected list text |
+| List Text (Selected) | Text on the selection pill |
+| Hint Text | Hint and title pill text |
+| Background | Screen background when no image is set |
+
+Open **Start** -> **Menu Colors** to change them. The **Palette** row picks from the palettes built into the menu (all 18 of NextUI's stock palettes, including the Catppuccin family) plus any found on the SD card; selecting a color row opens an editor where `Left`/`Right` pick the R/G/B channel, `Up`/`Down` adjust it (`C-Up`/`C-Down` in bigger steps), `A` saves and `B` cancels. Changes apply immediately, no reboot needed, and `R` in Menu Colors resets the colors to NextUI stock.
+
+Custom palettes go in `sd:/menu/palettes/` as `.txt` files in NextUI's palette format, so palettes made for NextUI devices drop straight in:
+
+```text
+version=1
+name=My Palette
+color1=0xFFFFFFFF
+color2=0x9B2257FF
+color3=0x1E2329FF
+color4=0xFFFFFFFF
+color5=0x000000FF
+color6=0xFFFFFFFF
+color7=0x000000FF
 ```
 
-The value is an RGB hex color without a leading `#`. NextUI's stock magenta accent is `9B2257`.
+Colors are `0xRRGGBB` or `0xRRGGBBAA` (the alpha is ignored); `name` is optional and falls back to the filename. The seven colors are also stored individually in `sd:/menu/config.ini` as `theme_color1` through `theme_color7` (RGB hex), so they can be hand-edited too; the older `theme_accent_color` key is still honored and kept in sync.
 
 ### Box art
 

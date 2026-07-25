@@ -197,6 +197,21 @@ def main():
             f.write("first_run=false\n")
             f.write("default_directory=/games\n")
 
+    # A user palette so the SD-card palette scan path is exercised alongside
+    # the palettes embedded in the ROM.
+    palettes_dir = os.path.join(MENU_DIR, "palettes")
+    os.makedirs(palettes_dir, exist_ok=True)
+    with open(os.path.join(palettes_dir, "Test_Custom.txt"), "w") as f:
+        f.write("version=1\n")
+        f.write("name=Test Custom\n")
+        f.write("color1=0x00FF88FF\n")
+        f.write("color2=0x005533FF\n")
+        f.write("color3=0x00221AFF\n")
+        f.write("color4=0xCCFFEEFF\n")
+        f.write("color5=0x002211FF\n")
+        f.write("color6=0x88CCAAFF\n")
+        f.write("color7=0x001108FF\n")
+
     # Variant that boots inside the large stress folder, for directory
     # loading performance work.
     with open(os.path.join(MENU_DIR, "config.stress.ini"), "w") as f:
@@ -204,6 +219,17 @@ def main():
         f.write("theme=nextui\n")
         f.write("first_run=false\n")
         f.write("default_directory=/games/Stress\n")
+
+    # Variant with the Catppuccin Mocha palette applied, to demonstrate a
+    # fully recolored theme.
+    with open(os.path.join(MENU_DIR, "config.mocha.ini"), "w") as f:
+        f.write("[menu]\n")
+        f.write("theme=nextui\n")
+        f.write("first_run=false\n")
+        f.write("default_directory=/games\n")
+        f.write("theme_palette=Catppuccin Mocha\n")
+        for i, color in enumerate(["CBA6F7", "181825", "1E1E2E", "CDD6F4", "1E1E2E", "A6ADC8", "1E1E2E"]):
+            f.write(f"theme_color{i + 1}={color}\n")
 
     # Variant that boots at the storage root, where the virtual folders live.
     with open(os.path.join(MENU_DIR, "config.nextuiroot.ini"), "w") as f:

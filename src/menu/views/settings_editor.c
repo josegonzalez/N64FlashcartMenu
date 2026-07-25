@@ -603,6 +603,7 @@ static const nextui_settings_row_t nextui_rows[] = {
     { "Flashcart Information", "Details about the flashcart", ROW_VIEW, NULL, NULL, MENU_MODE_FLASHCART },
     { "N64 Information", "Details about the console", ROW_VIEW, NULL, NULL, MENU_MODE_SYSTEM_INFO },
     { "Menu Theme", "Switch between the Classic and NextUI look", ROW_THEME, NULL, set_theme_type, 0 },
+    { "Menu Colors", "Choose a palette or edit the theme colors", ROW_VIEW, NULL, NULL, MENU_MODE_NEXTUI_COLORS },
     { "Show Hidden Files", "Show system files and hidden entries in the browser", ROW_TOGGLE, get_protected_entries, set_protected_entries_type, 0 },
     { "Show Only Supported Files", "Hide files the menu cannot load or open", ROW_TOGGLE, get_show_only_supported_files, set_show_only_supported_files_type, 0 },
     { "Sound Effects", "Play sounds when navigating the menu", ROW_TOGGLE, get_soundfx_enabled, set_soundfx_enabled_type, 0 },
@@ -727,7 +728,7 @@ static void draw_nextui (menu_t *menu, surface_t *d) {
         if (row_index == nextui_selected_row) {
             ui_components_nextui_pill_draw(NEXTUI_LIST_X, y, VISIBLE_AREA_WIDTH, NEXTUI_SETTINGS_ROW_HEIGHT, theme_accent_color());
             float name_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, row->name);
-            ui_components_nextui_pill_draw(NEXTUI_LIST_X, y, name_w + (NEXTUI_BUTTON_PADDING * 2), NEXTUI_SETTINGS_ROW_HEIGHT, NEXTUI_PILL_COLOR);
+            ui_components_nextui_pill_draw(NEXTUI_LIST_X, y, name_w + (NEXTUI_BUTTON_PADDING * 2), NEXTUI_SETTINGS_ROW_HEIGHT, theme_color(THEME_COLOR_MAIN));
             ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_BLACK, NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y, 0, NEXTUI_SETTINGS_ROW_HEIGHT, ALIGN_LEFT, row->name);
         } else {
             ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_DEFAULT, NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y, 0, NEXTUI_SETTINGS_ROW_HEIGHT, ALIGN_LEFT, row->name);

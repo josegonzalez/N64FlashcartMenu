@@ -333,7 +333,7 @@ static void draw_nextui(menu_t *menu, surface_t *display) {
             if (clamped) {
                 text_width = available_width;
             }
-            ui_components_nextui_pill_draw(NEXTUI_LIST_X, y, text_width + (NEXTUI_BUTTON_PADDING * 2), NEXTUI_PILL_HEIGHT, NEXTUI_PILL_COLOR);
+            ui_components_nextui_pill_draw(NEXTUI_LIST_X, y, text_width + (NEXTUI_BUTTON_PADDING * 2), NEXTUI_PILL_HEIGHT, theme_color(THEME_COLOR_MAIN));
             if (clamped) {
                 ui_components_nextui_marquee_text_draw(
                     FNT_NEXTUI_SMALL, STL_BLACK,

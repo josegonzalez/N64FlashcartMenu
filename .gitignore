@@ -11,6 +11,7 @@
 /filesystem/Firple-Bold.font64
 /filesystem/FiraMonoBold.font64
 /filesystem/menu/**
+/filesystem/palettes
 
 # Ignore test fixture copies in the libdragon FS (TEST_FS=1 builds)
 /filesystem/games

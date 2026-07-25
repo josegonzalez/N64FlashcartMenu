@@ -223,6 +223,9 @@ static view_t menu_views[] = {
     { MENU_MODE_HISTORY, view_history_init, view_history_display },
     { MENU_MODE_COLLECTIONS, view_collections_init, view_collections_display },
     { MENU_MODE_COLLECTION, view_collection_init, view_collection_display },
+    { MENU_MODE_NEXTUI_COLORS, view_nextui_colors_init, view_nextui_colors_display },
+    { MENU_MODE_NEXTUI_PALETTE, view_nextui_palette_init, view_nextui_palette_display },
+    { MENU_MODE_NEXTUI_COLOR_EDITOR, view_nextui_color_editor_init, view_nextui_color_editor_display },
     { MENU_MODE_DATEL_CODE_EDITOR, view_datel_code_editor_init, view_datel_code_editor_display },
     { MENU_MODE_EXTRACT_FILE, view_extract_file_init, view_extract_file_display }
 };

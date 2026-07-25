@@ -68,8 +68,17 @@ typedef struct {
     /** @brief Menu theme name ("classic" or "nextui") */
     char *theme;
 
-    /** @brief Accent color for NextUI theme chrome pills (RRGGBB hex) */
+    /** @brief Accent color for NextUI theme chrome pills (RRGGBB hex).
+     *         Kept for back-compat; mirrors theme_color[1]. */
     char *theme_accent_color;
+
+    /** @brief The seven NextUI theme colors (RRGGBB hex), indexed by
+     *         theme_color_slot_t: main, accent, secondary accent, list text,
+     *         selected list text, hint text, background. */
+    char *theme_color[7];
+
+    /** @brief Name of the active NextUI palette ("" = custom colors) */
+    char *theme_palette;
 
     /** @brief Enable Background music */
     bool bgm_enabled;

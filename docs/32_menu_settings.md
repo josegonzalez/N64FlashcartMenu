@@ -15,7 +15,11 @@ Press `START` in the File Browser to open the settings menu, then select `Menu s
 
 ### Menu Theme
 
-Switches between the classic look and the [NextUI theme](./20_nextui_theme.md). This setting is `classic` by default. The related `theme_accent_color` key (RGB hex, e.g. `4A4A4A`) controls the accent color of the NextUI theme's chrome pills and can only be changed by editing `config.ini` directly.
+Switches between the classic look and the [NextUI theme](./20_nextui_theme.md). This setting is `classic` by default.
+
+### Menu Colors
+
+Opens the NextUI theme's color editor: pick one of the built-in or SD-card palettes, or edit any of the seven theme colors directly. Changes apply immediately. The colors are stored in `config.ini` as `theme_color1` through `theme_color7` (RGB hex) plus `theme_palette`; the older `theme_accent_color` key is still honored. See [Colors and palettes](./20_nextui_theme.md#colors-and-palettes) for details and the palette file format.
 
 ### Show Hidden Files
 

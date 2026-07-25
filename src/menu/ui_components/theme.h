@@ -17,6 +17,21 @@ typedef enum {
     MENU_THEME_NEXTUI,  /**< NextUI inspired look */
 } menu_theme_t;
 
+/** @brief The seven configurable NextUI theme color slots.
+ *
+ * Matches NextUI's color1..color7 semantics; used 0-based everywhere, the
+ * `+1` appears only in config/palette key names. */
+typedef enum {
+    THEME_COLOR_MAIN,               /**< color1: selection pill, button circles, bar fills */
+    THEME_COLOR_ACCENT,             /**< color2: chrome pills, folder tint */
+    THEME_COLOR_ACCENT2,            /**< color3: button glyph letters */
+    THEME_COLOR_LIST_TEXT,          /**< color4: list text */
+    THEME_COLOR_LIST_TEXT_SELECTED, /**< color5: text on the selection pill */
+    THEME_COLOR_HINT,               /**< color6: hint and title text */
+    THEME_COLOR_BACKGROUND,         /**< color7: empty background */
+    THEME_COLOR_COUNT,
+} theme_color_slot_t;
+
 /**
  * @brief Initialize the theme state from settings.
  *
@@ -35,6 +50,24 @@ bool theme_is_nextui (void);
 
 /** @brief Get the accent color used by NextUI chrome pills. */
 color_t theme_accent_color (void);
+
+/** @brief Get one of the seven configurable NextUI theme colors. */
+color_t theme_color (theme_color_slot_t slot);
+
+/** @brief Get the stock NextUI default for a color slot (RRGGBB string). */
+const char *theme_color_default (theme_color_slot_t slot);
+
+/**
+ * @brief Parse a hex color string.
+ *
+ * Accepts an optional `#` or `0x` prefix and 6 or 8 hex digits; an alpha
+ * byte is ignored and the result is always opaque.
+ *
+ * @param hex The string to parse.
+ * @param out Parsed color on success.
+ * @return true when the string parsed.
+ */
+bool theme_parse_hex_color (const char *hex, color_t *out);
 
 /**
  * @brief Skip a leading `N) ` ordering prefix, mirroring NextUI's
