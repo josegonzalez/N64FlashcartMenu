@@ -121,7 +121,47 @@ Because emulator control interfaces typically cannot inject controller input, de
 FLAGS="-DDEV_INITIAL_MODE=MENU_MODE_SETTINGS_EDITOR" TEST_FS=1 make
 ```
 
-Additional flags: `-DDEV_INITIAL_ROM` primes the ROM load screen with a fixture ROM, `-DDEV_INITIAL_ENTRY` fakes a highlighted browser entry (used by the music player), and `-DDEV_INITIAL_IMAGE` boots the image viewer with the fixture background. Touch `src/menu/views/startup.c` when changing these flags so the object recompiles.
+Additional flags: `-DDEV_INITIAL_ROM` primes the ROM load screen with a fixture ROM, `-DDEV_INITIAL_ENTRY` fakes a highlighted browser entry (used by the music player), `-DDEV_INITIAL_IMAGE` boots the image viewer with the fixture background, and `-DDEV_INITIAL_COLLECTION` primes the active collection for the collection contents view. Touch `src/menu/views/startup.c` when changing these flags so the object recompiles.
+
+### Driving the menu with injected input
+
+Booting into a view covers single screens, but full flows (navigate, open, go back) need button presses. The menu supports emulator-injected input for this, used for automated testing and for generating the screenshots on the site.
+
+Build with the injection hook enabled (touch `src/menu/actions.c` too when toggling the flag):
+
+```bash
+FLAGS="-DDEV_INPUT_INJECT -DDEV_INITIAL_MODE=MENU_MODE_COLLECTIONS" TEST_FS=1 make
+```
+
+The flag adds a cache-line-aligned global, `dev_input_inject`, that the menu reads through an uncached pointer once per frame: any bits found are processed as a single button press and cleared. The bit assignments are `1` Up, `2` Down, `4` Left, `8` Right, `16` fast (C buttons), `32` A, `64` B, `128` R, `256` Start, `512` L/Z.
+
+A debugger then presses buttons by writing that word in RDRAM. With ares this works over the Network Control Interface's `WRITE_CORE_MEMORY` command; the word's address comes from the ELF symbol table (`mips64-elf-nm build/N64FlashcartMenu.elf | grep dev_input_inject`, masked to the low 24 bits for the RDRAM offset).
+
+> [!IMPORTANT]
+> Stock ares wires `READ_CORE_MEMORY`/`WRITE_CORE_MEMORY` to the first debugger memory node, which for the N64 core is the cartridge ROM, so writes silently do nothing. Patch `desktop-ui/program/nci.cpp` to prefer the RDRAM node in both commands before building ares:
+>
+> ```cpp
+> auto memory = memories.front();
+> for(auto& node : memories) {
+>   if(node->name() == "RDRAM") { memory = node; break; }
+> }
+> ```
+
+`scripts/ares-drive.sh` wraps the whole flow: it resolves the symbol, launches ares, then executes a choreography script from stdin where each line is `press <button>`, `shot <label>` or `wait <seconds>`:
+
+```bash
+ARES_APP=/path/to/ares.app scripts/ares-drive.sh <<'EOF'
+shot collections_boot
+press right
+press a
+wait 1
+shot inside_collection
+press b
+shot back_on_list
+EOF
+```
+
+Screenshots land in `tmp/claude/shots/` (or the second argument) named after their labels; validate each is at least 640 px wide, then copy curated ones into `docs/images/` for the site. Presses are single-frame edges, so menu debouncing behaves exactly as with a real pad; allow `wait` time after presses that trigger loads or view changes.
 
 ### How to add debug code
 Within the code, use the `debugf` command, and then deploy using a debug build e.g. `make run-debug`.

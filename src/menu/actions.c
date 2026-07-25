@@ -119,10 +119,49 @@ void actions_init (void) {
     }
 }
 
+#ifdef DEV_INPUT_INJECT
+/**
+ * @brief Development aid: emulator-injected input.
+ *
+ * A debugger (e.g. ares' NCI `WRITE_CORE_MEMORY`) pokes a bitmask into this
+ * word and the next frame processes it as a single button press. Accessed
+ * through an uncached pointer because debugger writes bypass the CPU cache;
+ * padded and aligned so the word owns its whole cache line and cannot be
+ * clobbered by a neighboring writeback. Bits: 0 up, 1 down, 2 left,
+ * 3 right, 4 fast, 5 enter (A), 6 back (B), 7 options (R),
+ * 8 settings (Start), 9 L/Z context.
+ */
+uint32_t dev_input_inject[4] __attribute__((aligned(16)));
+
+static void actions_apply_injected (menu_t *menu) {
+    volatile uint32_t *inject = (volatile uint32_t *) (UncachedAddr(&dev_input_inject[0]));
+    uint32_t bits = *inject;
+    if (!bits) {
+        return;
+    }
+    *inject = 0;
+
+    if (bits & (1 << 0)) { menu->actions.go_up = true; }
+    if (bits & (1 << 1)) { menu->actions.go_down = true; }
+    if (bits & (1 << 2)) { menu->actions.go_left = true; }
+    if (bits & (1 << 3)) { menu->actions.go_right = true; }
+    if (bits & (1 << 4)) { menu->actions.go_fast = true; }
+    if (bits & (1 << 5)) { menu->actions.enter = true; }
+    if (bits & (1 << 6)) { menu->actions.back = true; }
+    if (bits & (1 << 7)) { menu->actions.options = true; }
+    if (bits & (1 << 8)) { menu->actions.settings = true; }
+    if (bits & (1 << 9)) { menu->actions.lz_context = true; }
+}
+#endif
+
 void actions_update (menu_t *menu) {
     joypad_poll();
 
     actions_clear(menu);
     actions_update_direction(menu);
     actions_update_buttons(menu);
+
+#ifdef DEV_INPUT_INJECT
+    actions_apply_injected(menu);
+#endif
 }
