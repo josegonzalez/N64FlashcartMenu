@@ -839,6 +839,9 @@ static void compute_advanced_homebrew_info (menu_t *menu) {
     rom_info_read_libdragon_version(menu->load.rom_path, &advanced_homebrew_libdragon_version);
 }
 
+/** @brief The view this ROM was opened from; B returns there. */
+static menu_mode_t load_origin_mode = MENU_MODE_BROWSER;
+
 static void process (menu_t *menu) {
     if (ui_components_context_menu_process(menu, &options_context_menu)) {
         return;
@@ -864,7 +867,7 @@ static void process (menu_t *menu) {
         }
     } else if (menu->actions.back) {
         sound_play_effect(SFX_EXIT);
-        menu->next_mode = MENU_MODE_BROWSER;
+        menu->next_mode = load_origin_mode;
     } else if (menu->actions.options) {
         ui_components_context_menu_show(&options_context_menu);
         sound_play_effect(SFX_SETTING);
@@ -1302,12 +1305,16 @@ void view_load_rom_init (menu_t *menu) {
 
         if(menu->load.load_history_id != -1) {
             menu->load.rom_path = path_clone(menu->bookkeeping.history_items[menu->load.load_history_id].primary_path);
+            load_origin_mode = MENU_MODE_HISTORY;
         } else if(menu->load.load_favorite_id != -1) {
             menu->load.rom_path = path_clone(menu->bookkeeping.favorite_items[menu->load.load_favorite_id].primary_path);
+            load_origin_mode = MENU_MODE_FAVORITE;
         } else if(menu->load.load_collection_id != -1) {
             menu->load.rom_path = path_clone(menu->collection.items[menu->load.load_collection_id].primary_path);
+            load_origin_mode = MENU_MODE_COLLECTION;
         } else {
             menu->load.rom_path = path_clone_push(menu->browser.directory, menu->browser.entry->name);
+            load_origin_mode = MENU_MODE_BROWSER;
         }
 
         rom_filename = path_last_get(menu->load.rom_path);
