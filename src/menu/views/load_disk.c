@@ -50,6 +50,9 @@ static component_context_menu_t options_context_menu = { .list = {
     COMPONENT_CONTEXT_MENU_LIST_END,
 }};
 
+/** @brief The view this disk was opened from; B returns there. */
+static menu_mode_t load_origin_mode = MENU_MODE_BROWSER;
+
 static void process (menu_t *menu) {
     if (ui_components_context_menu_process(menu, &options_context_menu)) {
         return;
@@ -64,7 +67,7 @@ static void process (menu_t *menu) {
         sound_play_effect(SFX_SETTING);
     } else if (menu->actions.back) {
         sound_play_effect(SFX_EXIT);
-        menu->next_mode = MENU_MODE_BROWSER;
+        menu->next_mode = load_origin_mode;
     } else if (menu->actions.options) {
         ui_components_context_menu_show(&options_context_menu);
         sound_play_effect(SFX_SETTING);
@@ -357,14 +360,17 @@ void view_load_disk_init (menu_t *menu) {
             item_id = menu->load.load_history_id;
             items = menu->bookkeeping.history_items;
             max_count = HISTORY_COUNT;
+            load_origin_mode = MENU_MODE_HISTORY;
         } else if (menu->load.load_favorite_id != -1) {
             item_id = menu->load.load_favorite_id;
             items = menu->bookkeeping.favorite_items;
             max_count = FAVORITES_COUNT;
+            load_origin_mode = MENU_MODE_FAVORITE;
         } else {
             item_id = menu->load.load_collection_id;
             items = menu->collection.items;
             max_count = COLLECTION_ITEMS_COUNT;
+            load_origin_mode = MENU_MODE_COLLECTION;
         }
 
         // Reset IDs
@@ -392,6 +398,7 @@ void view_load_disk_init (menu_t *menu) {
     } else {
         // Existing browser path logic
         menu->load.disk_slots.primary.disk_path = path_clone_push(menu->browser.directory, menu->browser.entry->name);
+        load_origin_mode = MENU_MODE_BROWSER;
     }
 
     disk_filename = path_last_get(menu->load.disk_slots.primary.disk_path);
