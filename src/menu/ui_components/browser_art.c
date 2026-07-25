@@ -54,19 +54,32 @@ typedef struct {
     int64_t size;
 } media_entry_t;
 
-static char *media_index_dir = NULL;
-static media_entry_t *media_index = NULL;
-static int media_index_entries = 0;
+/** @brief Number of directories whose `.media` contents stay indexed at once. */
+#define MEDIA_INDEX_DIRS (4)
 
-static void media_index_free (void) {
-    for (int i = 0; i < media_index_entries; i++) {
-        free(media_index[i].name);
+typedef struct {
+    char *dir;
+    media_entry_t *entries;
+    int count;
+    uint32_t stamp;
+} media_index_t;
+
+static media_index_t media_indexes[MEDIA_INDEX_DIRS];
+static uint32_t media_index_stamp = 0;
+
+static void media_index_slot_free (media_index_t *index) {
+    for (int i = 0; i < index->count; i++) {
+        free(index->entries[i].name);
     }
-    free(media_index);
-    media_index = NULL;
-    media_index_entries = 0;
-    free(media_index_dir);
-    media_index_dir = NULL;
+    free(index->entries);
+    free(index->dir);
+    memset(index, 0, sizeof(*index));
+}
+
+static void media_index_free_all (void) {
+    for (int i = 0; i < MEDIA_INDEX_DIRS; i++) {
+        media_index_slot_free(&media_indexes[i]);
+    }
 }
 
 /**
@@ -75,17 +88,35 @@ static void media_index_free (void) {
  * Art existence and size checks afterwards are in-memory lookups. Without
  * this, FatFS answers every stat/fopen with a linear scan of the directory
  * sectors, which is what made art (and folder placeholders) appear late on
- * SD cards with large `.media` folders.
+ * SD cards with large `.media` folders. A few directories stay indexed at
+ * once because bookkeeping lists (History, Favorites, collections) highlight
+ * entries living in different folders.
  */
-static void media_index_ensure (const char *dir) {
-    if (media_index_dir && strcmp(media_index_dir, dir) == 0) {
-        return;
+static media_index_t *media_index_ensure (const char *dir) {
+    for (int i = 0; i < MEDIA_INDEX_DIRS; i++) {
+        if (media_indexes[i].dir && strcmp(media_indexes[i].dir, dir) == 0) {
+            media_indexes[i].stamp = ++media_index_stamp;
+            return &media_indexes[i];
+        }
     }
 
-    media_index_free();
-    media_index_dir = strdup(dir);
-    if (!media_index_dir) {
-        return;
+    // Reuse a free slot, or evict the least recently used one.
+    media_index_t *index = NULL;
+    for (int i = 0; i < MEDIA_INDEX_DIRS; i++) {
+        if (!media_indexes[i].dir) {
+            index = &media_indexes[i];
+            break;
+        }
+        if (!index || media_indexes[i].stamp < index->stamp) {
+            index = &media_indexes[i];
+        }
+    }
+    media_index_slot_free(index);
+
+    index->dir = strdup(dir);
+    index->stamp = ++media_index_stamp;
+    if (!index->dir) {
+        return index;
     }
 
     path_t *path = path_init(dir, MEDIA_DIRECTORY);
@@ -95,39 +126,40 @@ static void media_index_ensure (const char *dir) {
     int result = dir_findfirst(path_get(path), &info);
     while (result == 0) {
         if (info.d_type != DT_DIR) {
-            if (media_index_entries == capacity) {
+            if (index->count == capacity) {
                 capacity = capacity ? (capacity * 2) : 16;
-                media_entry_t *grown = realloc(media_index, capacity * sizeof(media_entry_t));
+                media_entry_t *grown = realloc(index->entries, capacity * sizeof(media_entry_t));
                 if (!grown) {
                     break;
                 }
-                media_index = grown;
+                index->entries = grown;
             }
             char *name = strdup(info.d_name);
             if (!name) {
                 break;
             }
-            media_index[media_index_entries].name = name;
-            media_index[media_index_entries].size = info.d_size;
-            media_index_entries++;
+            index->entries[index->count].name = name;
+            index->entries[index->count].size = info.d_size;
+            index->count++;
         }
         result = dir_findnext(path_get(path), &info);
     }
 
     path_free(path);
+    return index;
 }
 
 /**
- * @brief Look up a file in the indexed `.media` directory.
+ * @brief Look up a file in an indexed `.media` directory.
  *
  * Matches case-insensitively (FAT stats are case-insensitive); callers must
  * build the load path from the returned entry's stored name so the open also
  * works on case-sensitive filesystems (rom:/).
  */
-static const media_entry_t *media_index_find (const char *filename) {
-    for (int i = 0; i < media_index_entries; i++) {
-        if (strcasecmp(media_index[i].name, filename) == 0) {
-            return &media_index[i];
+static const media_entry_t *media_index_find (const media_index_t *index, const char *filename) {
+    for (int i = 0; i < index->count; i++) {
+        if (strcasecmp(index->entries[i].name, filename) == 0) {
+            return &index->entries[i];
         }
     }
     return NULL;
@@ -315,7 +347,7 @@ static bool try_sidecar_sprite (void) {
     char filename[300];
     sidecar_filename(".sprite", filename, sizeof(filename));
 
-    const media_entry_t *media = media_index_find(filename);
+    const media_entry_t *media = media_index_find(media_index_ensure(target_dir), filename);
     if (!media) {
         return false;
     }
@@ -360,7 +392,7 @@ static void start_load (void) {
 
     char filename[300];
     sidecar_filename(".png", filename, sizeof(filename));
-    const media_entry_t *media = media_index_find(filename);
+    const media_entry_t *media = media_index_find(media_index_ensure(target_dir), filename);
 
     if (media) {
         path_t *path = media_index_path(media);
@@ -443,8 +475,7 @@ static void bg_update (const char *dir) {
             return;
         }
 
-        media_index_ensure(bg_dir);
-        const media_entry_t *bg_media = media_index_find("bg.png");
+        const media_entry_t *bg_media = media_index_find(media_index_ensure(bg_dir), "bg.png");
 
         if (bg_media) {
             path_t *path = path_init(bg_dir, MEDIA_DIRECTORY);
@@ -472,12 +503,21 @@ static void bg_update (const char *dir) {
     }
 }
 
-void ui_components_browser_art_update (const char *storage_prefix, const char *dir, const char *name, entry_type_t type) {
-    storage_prefix_cached = storage_prefix;
-
+/**
+ * @brief Track the browsed directory's `.media/bg.png` background override.
+ *
+ * Separate from the art update so views that show art for entries living in
+ * other directories (History, Favorites, collections) never switch the
+ * background; only the browser drives it.
+ */
+void ui_components_browser_folder_bg_update (const char *dir) {
 #ifndef DEV_DISABLE_FOLDER_BG
     bg_update(dir);
 #endif
+}
+
+void ui_components_browser_art_update (const char *storage_prefix, const char *dir, const char *name, entry_type_t type) {
+    storage_prefix_cached = storage_prefix;
 
     // ROMs and disks resolve art via sidecar then metadata; directories are
     // sidecar-only (NextUI keeps folder art in the parent's .media folder).
@@ -505,7 +545,7 @@ void ui_components_browser_art_update (const char *storage_prefix, const char *d
             return;
         }
 
-        media_index_ensure(dir);
+        media_index_t *index = media_index_ensure(dir);
 
         art_cache_slot_t *cached = art_cache_find(dir, name);
         if (cached) {
@@ -521,9 +561,9 @@ void ui_components_browser_art_update (const char *storage_prefix, const char *d
         if (type == ENTRY_TYPE_DIR) {
             char filename[300];
             sidecar_filename(".sprite", filename, sizeof(filename));
-            if (!media_index_find(filename)) {
+            if (!media_index_find(index, filename)) {
                 sidecar_filename(".png", filename, sizeof(filename));
-                if (!media_index_find(filename)) {
+                if (!media_index_find(index, filename)) {
                     state = ART_NONE;
                     return;
                 }
@@ -631,7 +671,7 @@ void ui_components_browser_art_draw (void) {
 void ui_components_browser_art_reset (void) {
     art_detach();
     art_cache_flush();
-    media_index_free();
+    media_index_free_all();
     set_target(NULL, NULL, ENTRY_TYPE_OTHER);
     state = ART_IDLE;
 }

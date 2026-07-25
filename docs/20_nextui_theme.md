@@ -93,6 +93,41 @@ The NextUI theme also adopts NextUI's navigation feel:
 - `Left`/`Right` (D-pad or C buttons) jump a page at a time, as in NextUI.
 - `C-Up`/`C-Down` fast-scroll, `A` opens or plays, `B` goes back, `R` opens the file options menu, `Start` opens Settings.
 
-Instead of tabs, **History** and **Favorites** appear as virtual folders at the root of the SD card whenever they have content, mirroring NextUI's Recently Played folder. They can be given art like any other folder (`sd:/.media/History.png`).
+Instead of tabs, **History** and **Favorites** appear as virtual folders at the root of the SD card whenever they have content, mirroring NextUI's Recently Played folder. They can be given art like any other folder (`sd:/.media/History.png`). A third virtual folder, **Collections**, appears after them whenever a `Collections` folder exists on the card (see below).
 
 The classic theme keeps its original controls.
+
+### Collections
+
+![NextUI theme collections](images/nextui_collections.png)
+
+Collections are user-curated game lists, mirroring NextUI's Collections feature. Each collection is a single file in a `Collections` folder at the root of the SD card:
+
+```text
+sd:/Collections/01) Racing.ini
+sd:/Collections/Shooters.ini
+```
+
+When the folder exists, a **Collections** entry appears at the root of the browser (after History and Favorites). Opening it lists the collections; opening a collection lists its games, with the highlighted game's box art shown like in the browser. `A` plays the highlighted game, `R` removes it from that collection, and `B` goes back.
+
+Collection files use the same format as `sd:/menu/history.ini`, under a single `[collection]` section with up to 64 numbered entries:
+
+```ini
+[collection]
+0_primary_path=sd:/games/GoldenEye 007 (USA).z64
+0_secondary_path=
+0_type=1
+1_primary_path=sd:/games/Homebrew/N64brew Demo.z64
+1_secondary_path=
+1_type=1
+```
+
+`N_primary_path` is the full path including the `sd:/` prefix, `N_type` is `1` for ROMs and `2` for 64DD disks, and `N_secondary_path` is normally left empty (it holds the companion path for combined disk+ROM loading). A game can appear in any number of collections without duplicating the file.
+
+Create collection files on a computer (there is no way to name a new collection in the menu). Games can then be added from the menu: highlight a ROM in the browser, press `R` and choose **Add to collection**. The collection's filename works like any other name in the theme: an ordering prefix such as `01) ` sorts it and is hidden, and the `.ini` extension is never shown, so `01) Racing.ini` displays as **Racing**.
+
+Collections can have art like folders do: the **Collections** entry itself uses `sd:/.media/Collections.png`, and each collection uses a PNG (or pre-converted `.sprite`) named after its file in `sd:/Collections/.media`:
+
+```text
+sd:/Collections/.media/01) Racing.png
+```

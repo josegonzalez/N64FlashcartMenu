@@ -348,7 +348,7 @@ void view_load_disk_init (menu_t *menu) {
 
     menu->load_pending.disk_file = false;
 
-    if(menu->load.load_history_id != -1 || menu->load.load_favorite_id != -1) {
+    if(menu->load.load_history_id != -1 || menu->load.load_favorite_id != -1 || menu->load.load_collection_id != -1) {
         bookkeeping_item_t* items;
         int16_t item_id = -1;
         uint16_t max_count = 0;
@@ -361,11 +361,16 @@ void view_load_disk_init (menu_t *menu) {
             item_id = menu->load.load_favorite_id;
             items = menu->bookkeeping.favorite_items;
             max_count = FAVORITES_COUNT;
+        } else {
+            item_id = menu->load.load_collection_id;
+            items = menu->collection.items;
+            max_count = COLLECTION_ITEMS_COUNT;
         }
 
         // Reset IDs
         menu->load.load_history_id = -1;
         menu->load.load_favorite_id = -1;
+        menu->load.load_collection_id = -1;
 
         // bounds validation
         if (item_id < 0 || item_id >= max_count) {

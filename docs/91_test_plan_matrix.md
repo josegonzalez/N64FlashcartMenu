@@ -115,6 +115,11 @@ This matrix verifies that the menu displays correctly at boot and when launching
 - [ ] Browser box art (`.sprite`, `.media` PNG, metadata fallback) and `.cache` write-back on SD
 - [ ] Per-folder backgrounds and folder art
 - [ ] History/Favorites virtual folders at root
+- [ ] Collections: virtual entry shown only when `sd:/Collections` exists, ordered after History and Favorites
+- [ ] Collections: list ordering via `NN) ` prefix, cleaned names, per-collection art, empty-folder message
+- [ ] Collections: contents view plays entries, `R` removes from the current collection, box art shown
+- [ ] Collections: "Add to collection" in the browser options menu (dedupe, full-collection error)
+- [ ] Box art for the highlighted item in History and Favorites
 - [ ] Marquee scrolling of long selected names
 - [ ] Settings tree navigation (B returns to settings from RTC/info screens)
 - [ ] Show Only Supported Files filter (both themes)

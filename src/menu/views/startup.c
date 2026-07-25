@@ -1,4 +1,5 @@
 #include "utils/fs.h"
+#include "../ui_components/theme.h"
 #include "views.h"
 
 
@@ -56,6 +57,17 @@ void view_startup_init (menu_t *menu) {
     path_free(dev_rom_path);
     menu->load.load_history_id = 0;
     menu->load.rom_path = path_init(menu->storage_prefix, DEV_INITIAL_ROM_PATH);
+#endif
+#ifdef DEV_INITIAL_COLLECTION
+#ifndef DEV_INITIAL_COLLECTION_NAME
+#define DEV_INITIAL_COLLECTION_NAME "01) Racing.ini"
+#endif
+    // Prime the active collection so the contents view can boot directly.
+    menu->collection.filename = strdup(DEV_INITIAL_COLLECTION_NAME);
+    char collection_title[256];
+    theme_display_name(DEV_INITIAL_COLLECTION_NAME, collection_title, sizeof(collection_title));
+    menu->collection.title = strdup(collection_title);
+    collections_load_items(menu->storage_prefix, DEV_INITIAL_COLLECTION_NAME, menu->collection.items);
 #endif
 #ifdef DEV_INITIAL_IMAGE
 #define DEV_INITIAL_ENTRY

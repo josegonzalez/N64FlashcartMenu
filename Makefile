@@ -42,6 +42,7 @@ SRCS = \
 	menu/ini_parser.c \
 	menu/actions.c \
 	menu/bookkeeping.c \
+	menu/collections.c \
 	menu/cart_load.c \
 	menu/datel_codes.c \
 	menu/disk_info.c \
@@ -67,6 +68,7 @@ SRCS = \
 	menu/ui_components/theme.c \
 	menu/usb_comm.c \
 	menu/views/browser.c \
+	menu/views/collections.c \
 	menu/views/credits.c \
 	menu/views/datel_code_editor.c \
 	menu/views/error.c \
@@ -158,17 +160,19 @@ TEST_THEME ?= nextui
 FILESYSTEM += test-fixtures
 test-fixtures:
 	@echo "    [TEST] fixtures ($(TEST_THEME))"
-	@rm -rf $(FILESYSTEM_DIR)/games $(FILESYSTEM_DIR)/menu
+	@rm -rf $(FILESYSTEM_DIR)/games $(FILESYSTEM_DIR)/menu $(FILESYSTEM_DIR)/Collections $(FILESYSTEM_DIR)/.media
 	@cp -R tests/fixtures/games $(FILESYSTEM_DIR)/games
 	@mkdir -p $(FILESYSTEM_DIR)/menu
 	@cp -R tests/fixtures/menu/metadata $(FILESYSTEM_DIR)/menu/metadata
 	@cp "tests/fixtures/menu/config.$(TEST_THEME).ini" $(FILESYSTEM_DIR)/menu/config.ini
 	@cp tests/fixtures/menu/history.ini $(FILESYSTEM_DIR)/menu/history.ini
+	@if [ -d tests/fixtures/Collections ]; then cp -R tests/fixtures/Collections $(FILESYSTEM_DIR)/Collections; fi
+	@if [ -d tests/fixtures/.media ]; then cp -R tests/fixtures/.media $(FILESYSTEM_DIR)/.media; fi
 .PHONY: test-fixtures
 else
 FILESYSTEM += clean-test-fixtures
 clean-test-fixtures:
-	@rm -rf $(FILESYSTEM_DIR)/games $(FILESYSTEM_DIR)/menu
+	@rm -rf $(FILESYSTEM_DIR)/games $(FILESYSTEM_DIR)/menu $(FILESYSTEM_DIR)/Collections $(FILESYSTEM_DIR)/.media
 .PHONY: clean-test-fixtures
 endif
 

@@ -87,6 +87,7 @@ static void menu_init (boot_params_t *boot_params) {
     bookkeeping_load(&menu->bookkeeping);
     menu->load.load_history_id = -1;
     menu->load.load_favorite_id = -1;
+    menu->load.load_collection_id = -1;
     path_pop(path);
 
     // Force interlacing off in VI settings for TVs and other devices that struggle with interlaced video input.
@@ -206,6 +207,8 @@ static view_t menu_views[] = {
     { MENU_MODE_FAULT, view_fault_init, view_fault_display },
     { MENU_MODE_FAVORITE, view_favorite_init, view_favorite_display },
     { MENU_MODE_HISTORY, view_history_init, view_history_display },
+    { MENU_MODE_COLLECTIONS, view_collections_init, view_collections_display },
+    { MENU_MODE_COLLECTION, view_collection_init, view_collection_display },
     { MENU_MODE_DATEL_CODE_EDITOR, view_datel_code_editor_init, view_datel_code_editor_display },
     { MENU_MODE_EXTRACT_FILE, view_extract_file_init, view_extract_file_display }
 };
