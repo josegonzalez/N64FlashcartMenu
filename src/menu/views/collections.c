@@ -55,6 +55,9 @@ static void process (menu_t *menu) {
     } else if (menu->actions.back) {
         menu->next_mode = MENU_MODE_BROWSER;
         sound_play_effect(SFX_EXIT);
+    } else if (menu->actions.settings) {
+        menu->next_mode = MENU_MODE_SETTINGS_EDITOR;
+        sound_play_effect(SFX_SETTING);
     }
 
     if (collections_dir) {
@@ -82,6 +85,10 @@ static void draw (menu_t *menu, surface_t *display) {
     }
 
     ui_components_browser_art_draw();
+
+    ui_components_nextui_hint_group_draw_top(true, (ui_components_nextui_hint_t []) {
+        { "START", "SETTINGS" },
+    }, 1);
 
     ui_components_nextui_title_pill_draw(false, "Collections");
 
