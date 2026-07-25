@@ -144,7 +144,7 @@ static rspq_block_t *build_background_display_list(surface_t *image) {
     rspq_block_begin();
     rdpq_mode_push();
         if ((image->width != DISPLAY_WIDTH) || (image->height != DISPLAY_HEIGHT)) {
-            rdpq_set_mode_fill(BACKGROUND_EMPTY_COLOR);
+            rdpq_set_mode_fill(theme_is_nextui() ? theme_color(THEME_COLOR_BACKGROUND) : BACKGROUND_EMPTY_COLOR);
         }
         if (image->width != DISPLAY_WIDTH) {
             rdpq_fill_rectangle(
@@ -321,7 +321,7 @@ void ui_components_background_draw(void) {
     } else if (background && background->image_display_list) {
         rspq_block_run(background->image_display_list);
     } else {
-        rdpq_clear(BACKGROUND_EMPTY_COLOR);
+        rdpq_clear(theme_is_nextui() ? theme_color(THEME_COLOR_BACKGROUND) : BACKGROUND_EMPTY_COLOR);
     }
 }
 

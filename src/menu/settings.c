@@ -24,7 +24,9 @@ static settings_t init = {
     .soundfx_enabled = false,
     .bgm_enabled = false,
     .theme = "classic",
-    .theme_accent_color = "4A4A4A",
+    .theme_accent_color = "9B2257",
+    .theme_color = { "FFFFFF", "9B2257", "1E2329", "FFFFFF", "000000", "FFFFFF", "000000" },
+    .theme_palette = "Default",
 #ifdef FEATURE_AUTOLOAD_ROM_ENABLED
     .rom_autoload_enabled = false,
     .rom_autoload_path = "",
@@ -74,6 +76,19 @@ void settings_load (settings_t *settings) {
     settings->theme = strdup(ini_get_string(ini, "menu", "theme", init.theme));
     free(settings->theme_accent_color);
     settings->theme_accent_color = strdup(ini_get_string(ini, "menu", "theme_accent_color", init.theme_accent_color));
+    for (int i = 0; i < 7; i++) {
+        char key[16];
+        snprintf(key, sizeof(key), "theme_color%d", i + 1);
+        // The accent slot chains through the legacy key so an existing
+        // theme_accent_color still wins over the built-in default.
+        const char *fallback = (i == 1)
+            ? ini_get_string(ini, "menu", "theme_accent_color", init.theme_color[i])
+            : init.theme_color[i];
+        free(settings->theme_color[i]);
+        settings->theme_color[i] = strdup(ini_get_string(ini, "menu", key, fallback));
+    }
+    free(settings->theme_palette);
+    settings->theme_palette = strdup(ini_get_string(ini, "menu", "theme_palette", init.theme_palette));
 
 #ifdef FEATURE_AUTOLOAD_ROM_ENABLED
     settings->rom_autoload_enabled = ini_get_bool(ini, "menu", "autoload_rom_enabled", init.rom_autoload_enabled);
@@ -112,7 +127,16 @@ void settings_save (settings_t *settings) {
     ini_set_bool(ini, "menu", "soundfx_enabled", settings->soundfx_enabled);
     ini_set_bool(ini, "menu", "bgm_enabled", settings->bgm_enabled);
     ini_set_string(ini, "menu", "theme", settings->theme);
-    ini_set_string(ini, "menu", "theme_accent_color", settings->theme_accent_color);
+    // Older builds only read theme_accent_color; keep it mirroring the
+    // accent slot so downgrades stay consistent.
+    ini_set_string(ini, "menu", "theme_accent_color",
+                   settings->theme_color[1] ? settings->theme_color[1] : settings->theme_accent_color);
+    for (int i = 0; i < 7; i++) {
+        char key[16];
+        snprintf(key, sizeof(key), "theme_color%d", i + 1);
+        ini_set_string(ini, "menu", key, settings->theme_color[i]);
+    }
+    ini_set_string(ini, "menu", "theme_palette", settings->theme_palette);
 #ifdef FEATURE_AUTOLOAD_ROM_ENABLED
     ini_set_bool(ini, "menu", "autoload_rom_enabled", settings->rom_autoload_enabled);
     ini_set_string(ini, "autoload", "rom_path", settings->rom_autoload_path);

@@ -50,7 +50,10 @@ typedef enum {
     MENU_MODE_DATEL_CODE_EDITOR,
     MENU_MODE_EXTRACT_FILE,
     MENU_MODE_COLLECTIONS, /**< List of collections (NextUI theme) */
-    MENU_MODE_COLLECTION   /**< Contents of the active collection (NextUI theme) */
+    MENU_MODE_COLLECTION,  /**< Contents of the active collection (NextUI theme) */
+    MENU_MODE_NEXTUI_COLORS,       /**< Theme color hub (NextUI theme) */
+    MENU_MODE_NEXTUI_PALETTE,      /**< Palette picker (NextUI theme) */
+    MENU_MODE_NEXTUI_COLOR_EDITOR  /**< Single color slot editor (NextUI theme) */
 } menu_mode_t;
 
 /** @brief File entry type enumeration */

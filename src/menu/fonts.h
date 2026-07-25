@@ -36,6 +36,8 @@ typedef enum {
     STL_RED,         /**< Red font style */
     STL_GRAY,        /**< Gray font style */
     STL_BLACK,       /**< Black font style (text on light pills) */
+    STL_NEXTUI_GLYPH, /**< Button glyph letters; registered on NextUI fonts only */
+    STL_NEXTUI_HINT,  /**< Hint and title text; registered on NextUI fonts only */
 } menu_font_style_t;
 
 /**
@@ -62,5 +64,13 @@ void fonts_theme_load(void);
  * Safe to call when not loaded (no-op).
  */
 void fonts_theme_unload(void);
+
+/**
+ * @brief Re-bake the palette-driven styles onto the loaded NextUI fonts.
+ *
+ * Styles are baked at load time, so a live theme color change must call this
+ * after theme_init to take effect. No-op when the fonts are not loaded.
+ */
+void fonts_theme_refresh_styles(void);
 
 #endif /* FONTS_H__ */

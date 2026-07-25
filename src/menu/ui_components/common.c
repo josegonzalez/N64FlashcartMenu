@@ -134,7 +134,7 @@ void ui_components_seekbar_draw (float position) {
 
     if (theme_is_nextui()) {
         ui_components_nextui_pill_draw(x0, y0, SEEKBAR_WIDTH, SEEKBAR_HEIGHT, theme_accent_color());
-        ui_components_nextui_pill_draw(x0, y0, position * SEEKBAR_WIDTH, SEEKBAR_HEIGHT, NEXTUI_PILL_COLOR);
+        ui_components_nextui_pill_draw(x0, y0, position * SEEKBAR_WIDTH, SEEKBAR_HEIGHT, theme_color(THEME_COLOR_MAIN));
         return;
     }
 
@@ -156,7 +156,7 @@ void ui_components_loader_draw (float progress, const char *msg) {
 
     if (theme_is_nextui()) {
         ui_components_nextui_pill_draw(x0, y0, LOADER_WIDTH, LOADER_HEIGHT, theme_accent_color());
-        ui_components_nextui_pill_draw(x0, y0, progress * LOADER_WIDTH, LOADER_HEIGHT, NEXTUI_PILL_COLOR);
+        ui_components_nextui_pill_draw(x0, y0, progress * LOADER_WIDTH, LOADER_HEIGHT, theme_color(THEME_COLOR_MAIN));
         if (msg != NULL) {
             ui_components_main_text_draw(
                 STL_DEFAULT,

@@ -1,6 +1,7 @@
 #include <libdragon.h>
 
 #include "fonts.h"
+#include "ui_components/theme.h"
 #include "utils/fs.h"
 
 
@@ -25,6 +26,20 @@ static void register_font_styles (rdpq_font_t *font) {
     rdpq_font_style(font, STL_RED, &((rdpq_fontstyle_t) { .color = RGBA32(0xFF, 0x40, 0x40, 0xFF) }));
     rdpq_font_style(font, STL_GRAY, &((rdpq_fontstyle_t) { .color = RGBA32(0xA0, 0xA0, 0xA0, 0xFF) }));
     rdpq_font_style(font, STL_BLACK, &((rdpq_fontstyle_t) { .color = RGBA32(0x00, 0x00, 0x00, 0xFF) }));
+}
+
+/**
+ * @brief Bake the styles used by the NextUI theme, driven by the palette.
+ *
+ * Registered only on the NextUI font objects, never on the classic
+ * FNT_DEFAULT, so palette colors cannot leak into the classic look.
+ */
+static void register_nextui_font_styles (rdpq_font_t *font) {
+    register_font_styles(font);
+    rdpq_font_style(font, STL_DEFAULT, &((rdpq_fontstyle_t) { .color = theme_color(THEME_COLOR_LIST_TEXT) }));
+    rdpq_font_style(font, STL_BLACK, &((rdpq_fontstyle_t) { .color = theme_color(THEME_COLOR_LIST_TEXT_SELECTED) }));
+    rdpq_font_style(font, STL_NEXTUI_GLYPH, &((rdpq_fontstyle_t) { .color = theme_color(THEME_COLOR_ACCENT2) }));
+    rdpq_font_style(font, STL_NEXTUI_HINT, &((rdpq_fontstyle_t) { .color = theme_color(THEME_COLOR_HINT) }));
 }
 
 static void load_default_font (char *custom_font_path) {
@@ -55,8 +70,16 @@ void fonts_theme_load (void) {
             continue;
         }
         nextui_fonts[i] = rdpq_font_load((char *) (nextui_font_files[i].path));
-        register_font_styles(nextui_fonts[i]);
+        register_nextui_font_styles(nextui_fonts[i]);
         rdpq_text_register_font(nextui_font_files[i].font_id, nextui_fonts[i]);
+    }
+}
+
+void fonts_theme_refresh_styles (void) {
+    for (int i = 0; i < 4; i++) {
+        if (nextui_fonts[i]) {
+            register_nextui_font_styles(nextui_fonts[i]);
+        }
     }
 }
 
