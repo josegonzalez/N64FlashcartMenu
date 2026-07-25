@@ -325,6 +325,36 @@ void view_history_init(menu_t *menu);
 void view_history_display(menu_t *menu, surface_t *display);
 
 /**
+ * @brief Initialize the collections list view.
+ *
+ * @param menu Pointer to the menu structure.
+ */
+void view_collections_init(menu_t *menu);
+
+/**
+ * @brief Display the collections list view.
+ *
+ * @param menu Pointer to the menu structure.
+ * @param display Pointer to the display surface.
+ */
+void view_collections_display(menu_t *menu, surface_t *display);
+
+/**
+ * @brief Initialize the collection contents view.
+ *
+ * @param menu Pointer to the menu structure.
+ */
+void view_collection_init(menu_t *menu);
+
+/**
+ * @brief Display the collection contents view.
+ *
+ * @param menu Pointer to the menu structure.
+ * @param display Pointer to the display surface.
+ */
+void view_collection_display(menu_t *menu, surface_t *display);
+
+/**
  * @brief Initialize the cheats editor view.
  *
  * @param menu Pointer to the menu structure.

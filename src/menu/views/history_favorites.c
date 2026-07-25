@@ -1,5 +1,6 @@
 #include <stdarg.h>
 #include "../bookkeeping.h"
+#include "../collections.h"
 #include "../fonts.h"
 #include "../ui_components/constants.h"
 #include "../ui_components/theme.h"
@@ -10,6 +11,7 @@
 typedef enum {
     BOOKKEEPING_TAB_CONTEXT_HISTORY,
     BOOKKEEPING_TAB_CONTEXT_FAVORITE,
+    BOOKKEEPING_TAB_CONTEXT_COLLECTION,
     BOOKKEEPING_TAB_CONTEXT_NONE
 } bookkeeping_tab_context_t;
 
@@ -19,9 +21,38 @@ static int selected_item = -1;
 static bookkeeping_item_t *item_list;
 static uint16_t item_max = 0;
 
+// The highlighted item's real location, cached for the box art lookup and
+// refreshed when the selection changes.
+static path_t *art_dir = NULL;
+static int art_item = -1;
+
+static void art_target_update (menu_t *menu) {
+    if (selected_item != art_item) {
+        art_item = selected_item;
+        if (art_dir) {
+            path_free(art_dir);
+            art_dir = NULL;
+        }
+        if (selected_item != -1 && path_has_value(item_list[selected_item].primary_path)) {
+            art_dir = path_clone(item_list[selected_item].primary_path);
+            path_pop(art_dir);
+        }
+    }
+
+    bookkeeping_item_t *item = (selected_item != -1) ? &item_list[selected_item] : NULL;
+
+    ui_components_browser_art_update(
+        menu->storage_prefix,
+        art_dir ? path_get(art_dir) : NULL,
+        (item && art_dir) ? path_last_get(item->primary_path) : NULL,
+        (item && item->bookkeeping_type == BOOKKEEPING_TYPE_DISK) ? ENTRY_TYPE_DISK : ENTRY_TYPE_ROM
+    );
+}
+
 
 static void item_reset_selected(menu_t *menu) {
     selected_item = -1;
+    art_item = -2; // Force the art target to refresh even if the index repeats.
 
     for(uint16_t i=0; i<item_max; i++) {
         if(item_list[i].bookkeeping_type != BOOKKEEPING_TYPE_EMPTY) {
@@ -70,14 +101,18 @@ static void process(menu_t *menu) {
     } else if(menu->actions.go_up) {
         item_move_previous();
     } else if(menu->actions.enter && selected_item != -1) {
-                
+
+        menu->load.load_favorite_id = -1;
+        menu->load.load_history_id = -1;
+        menu->load.load_collection_id = -1;
+
         if(tab_context == BOOKKEEPING_TAB_CONTEXT_FAVORITE) {
             menu->load.load_favorite_id = selected_item;
-            menu->load.load_history_id = -1;
         } else if(tab_context == BOOKKEEPING_TAB_CONTEXT_HISTORY) {
             menu->load.load_history_id = selected_item;
-            menu->load.load_favorite_id = -1;
-        }           
+        } else if(tab_context == BOOKKEEPING_TAB_CONTEXT_COLLECTION) {
+            menu->load.load_collection_id = selected_item;
+        }
 
         if(item_list[selected_item].bookkeeping_type == BOOKKEEPING_TYPE_DISK) {
             menu->next_mode = MENU_MODE_LOAD_DISK;
@@ -101,12 +136,24 @@ static void process(menu_t *menu) {
         }
         sound_play_effect(SFX_CURSOR);
     } else if (theme_is_nextui() && menu->actions.back) {
-        menu->next_mode = MENU_MODE_BROWSER;
+        menu->next_mode = (tab_context == BOOKKEEPING_TAB_CONTEXT_COLLECTION) ? MENU_MODE_COLLECTIONS : MENU_MODE_BROWSER;
         sound_play_effect(SFX_EXIT);
     }else if(tab_context == BOOKKEEPING_TAB_CONTEXT_FAVORITE && menu->actions.options && selected_item != -1) {
         bookkeeping_favorite_remove(&menu->bookkeeping, selected_item);
         item_reset_selected(menu);
         sound_play_effect(SFX_SETTING);
+    } else if(tab_context == BOOKKEEPING_TAB_CONTEXT_COLLECTION && menu->actions.options && selected_item != -1) {
+        collections_item_remove(menu->storage_prefix, menu->collection.filename, menu->collection.items, selected_item);
+        item_reset_selected(menu);
+        sound_play_effect(SFX_SETTING);
+    }
+
+    if (theme_is_nextui()) {
+        art_target_update(menu);
+
+        if (menu->next_mode != menu->mode) {
+            ui_components_browser_art_reset();
+        }
     }
 }
 
@@ -163,13 +210,25 @@ static void draw_nextui(menu_t *menu, surface_t *display) {
 
     ui_components_background_draw();
 
-    bool is_favorites = (tab_context == BOOKKEEPING_TAB_CONTEXT_FAVORITE);
+    ui_components_browser_art_draw();
 
-    ui_components_nextui_title_pill_draw(false, is_favorites ? "Favorites" : "History");
+    bool is_favorites = (tab_context == BOOKKEEPING_TAB_CONTEXT_FAVORITE);
+    bool is_collection = (tab_context == BOOKKEEPING_TAB_CONTEXT_COLLECTION);
+
+    const char *title = is_favorites ? "Favorites" : "History";
+    if (is_collection) {
+        title = menu->collection.title ? menu->collection.title : "Collection";
+    }
+    ui_components_nextui_title_pill_draw(false, title);
 
     int list_y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + NEXTUI_BUTTON_MARGIN;
     int visible_rows = (NEXTUI_HINT_Y - NEXTUI_BUTTON_MARGIN - list_y) / NEXTUI_PILL_HEIGHT;
     float available_width = VISIBLE_AREA_WIDTH - (NEXTUI_BUTTON_PADDING * 2);
+
+    float art_width = ui_components_browser_art_width();
+    if (art_width > 0) {
+        available_width -= (art_width + (NEXTUI_BUTTON_MARGIN * 2));
+    }
 
     // The bookkeeping list is small and sparse; show items in slot order and
     // slide a window over the occupied slots so the selection stays visible.
@@ -191,11 +250,15 @@ static void draw_nextui(menu_t *menu, surface_t *display) {
     }
 
     if (total_positions == 0) {
+        const char *empty_text = is_favorites ? "no favorites yet" : "nothing played yet";
+        if (is_collection) {
+            empty_text = "collection is empty";
+        }
         ui_components_nextui_pill_text_draw(
             FNT_NEXTUI_SMALL, STL_GRAY,
             NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, list_y,
             available_width, NEXTUI_PILL_HEIGHT,
-            ALIGN_LEFT, is_favorites ? "no favorites yet" : "nothing played yet"
+            ALIGN_LEFT, empty_text
         );
     }
 
@@ -246,7 +309,7 @@ static void draw_nextui(menu_t *menu, surface_t *display) {
         }
     }
 
-    if (is_favorites && selected_item != -1) {
+    if ((is_favorites || is_collection) && selected_item != -1) {
         ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
             { "R", "REMOVE" },
         }, 1);
@@ -337,5 +400,18 @@ void view_history_init (menu_t *menu) {
 
 void view_history_display (menu_t *menu, surface_t *display) {
     process(menu);
-    draw(menu, display); 
+    draw(menu, display);
+}
+
+void view_collection_init (menu_t *menu) {
+    tab_context = BOOKKEEPING_TAB_CONTEXT_COLLECTION;
+    item_list = menu->collection.items;
+    item_max = COLLECTION_ITEMS_COUNT;
+
+    item_reset_selected(menu);
+}
+
+void view_collection_display (menu_t *menu, surface_t *display) {
+    process(menu);
+    draw(menu, display);
 }

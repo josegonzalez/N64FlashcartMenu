@@ -19,6 +19,7 @@
 #include "rom_info.h"
 #include "settings.h"
 #include "bookkeeping.h"
+#include "collections.h"
 
 
 /** @brief Menu mode enumeration */
@@ -47,7 +48,9 @@ typedef enum {
     MENU_MODE_FAVORITE,
     MENU_MODE_HISTORY,
     MENU_MODE_DATEL_CODE_EDITOR,
-    MENU_MODE_EXTRACT_FILE
+    MENU_MODE_EXTRACT_FILE,
+    MENU_MODE_COLLECTIONS, /**< List of collections (NextUI theme) */
+    MENU_MODE_COLLECTION   /**< Contents of the active collection (NextUI theme) */
 } menu_mode_t;
 
 /** @brief File entry type enumeration */
@@ -66,8 +69,9 @@ typedef enum {
     ENTRY_TYPE_ARCHIVE,
     ENTRY_TYPE_ARCHIVED,
     ENTRY_TYPE_ROM_META,
-    ENTRY_TYPE_VIRTUAL_HISTORY,   /**< Virtual root folder opening the history list */
-    ENTRY_TYPE_VIRTUAL_FAVORITES, /**< Virtual root folder opening the favorites list */
+    ENTRY_TYPE_VIRTUAL_HISTORY,     /**< Virtual root folder opening the history list */
+    ENTRY_TYPE_VIRTUAL_FAVORITES,   /**< Virtual root folder opening the favorites list */
+    ENTRY_TYPE_VIRTUAL_COLLECTIONS, /**< Virtual root folder opening the collections list */
 } entry_type_t;
 
 /** @brief File Entry Structure */
@@ -145,8 +149,16 @@ typedef struct {
         disk_slot_t disk_slots;
         int32_t load_history_id;
         int32_t load_favorite_id;
+        int32_t load_collection_id;
         bool combined_disk_rom;
     } load;
+
+    /** @brief The collection currently opened in the collections views. */
+    struct {
+        bookkeeping_item_t items[COLLECTION_ITEMS_COUNT];
+        char *filename; /**< Raw collection filename inside the Collections folder */
+        char *title;    /**< Cleaned display name shown as the view title */
+    } collection;
 
     struct {
         bool rom_file;

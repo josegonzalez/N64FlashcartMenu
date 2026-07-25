@@ -429,6 +429,18 @@ void ui_components_file_info_draw (char* filename, file_info_t *info);
 void ui_components_browser_art_update (const char *storage_prefix, const char *dir, const char *name, entry_type_t type);
 
 /**
+ * @brief Track the browsed directory's per-folder background override.
+ *
+ * Call once per frame with the browsed directory; loads `<dir>/.media/bg.png`
+ * as the background while inside that directory. Kept separate from the art
+ * update so list views showing art for entries in other directories never
+ * switch the background.
+ *
+ * @param dir Current directory path.
+ */
+void ui_components_browser_folder_bg_update (const char *dir);
+
+/**
  * @brief Get the on-screen width of the currently loaded browser art.
  *
  * @return Width in pixels, or 0 when no art is shown.
