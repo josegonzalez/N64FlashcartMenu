@@ -112,6 +112,18 @@ def main():
     # libdragon's mksprite (--format RGBA16 --compress 1) from a visually
     # distinct source image; it must take priority over Homebrew.png.
 
+    # A large folder to stress directory loading: display-name cleaning,
+    # collision detection and list growth over a few hundred entries. Every
+    # tenth game also exists as a second-region copy so its cleaned display
+    # name collides and both must fall back to their full filenames.
+    stress_dir = os.path.join(GAMES_DIR, "Stress")
+    os.makedirs(stress_dir, exist_ok=True)
+    for i in range(200):
+        title = f"Stress Game {i:03d}"
+        make_rom(os.path.join(stress_dir, f"{title} (USA).z64"), title, "NSTE")
+        if i % 10 == 0:
+            make_rom(os.path.join(stress_dir, f"{title} (Europe).z64"), title, "NSTP")
+
     make_background(os.path.join(MEDIA_DIR, "bg.png"))
 
     # Metadata-scheme fallback art for Super Mario 64 (game code NSME).
@@ -144,6 +156,14 @@ def main():
             f.write(f"theme={theme}\n")
             f.write("first_run=false\n")
             f.write("default_directory=/games\n")
+
+    # Variant that boots inside the large stress folder, for directory
+    # loading performance work.
+    with open(os.path.join(MENU_DIR, "config.stress.ini"), "w") as f:
+        f.write("[menu]\n")
+        f.write("theme=nextui\n")
+        f.write("first_run=false\n")
+        f.write("default_directory=/games/Stress\n")
 
     # Variant that boots at the storage root, where the virtual folders live.
     with open(os.path.join(MENU_DIR, "config.nextuiroot.ini"), "w") as f:
