@@ -181,6 +181,9 @@ static void process(menu_t *menu) {
     } else if (theme_is_nextui() && menu->actions.back) {
         menu->next_mode = (tab_context == BOOKKEEPING_TAB_CONTEXT_COLLECTION) ? MENU_MODE_COLLECTIONS : MENU_MODE_BROWSER;
         sound_play_effect(SFX_EXIT);
+    } else if (theme_is_nextui() && menu->actions.settings) {
+        menu->next_mode = MENU_MODE_SETTINGS_EDITOR;
+        sound_play_effect(SFX_SETTING);
     }else if(tab_context == BOOKKEEPING_TAB_CONTEXT_FAVORITE && menu->actions.options && selected_item != -1) {
         bookkeeping_favorite_remove(&menu->bookkeeping, selected_item);
         item_reset_selected(menu);
@@ -254,6 +257,10 @@ static void draw_nextui(menu_t *menu, surface_t *display) {
     ui_components_background_draw();
 
     ui_components_browser_art_draw();
+
+    ui_components_nextui_hint_group_draw_top(true, (ui_components_nextui_hint_t []) {
+        { "START", "SETTINGS" },
+    }, 1);
 
     bool is_favorites = (tab_context == BOOKKEEPING_TAB_CONTEXT_FAVORITE);
     bool is_collection = (tab_context == BOOKKEEPING_TAB_CONTEXT_COLLECTION);
