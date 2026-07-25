@@ -19,6 +19,8 @@ FONT_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 GAMES_DIR = os.path.join(FIXTURES_DIR, "games")
 MEDIA_DIR = os.path.join(GAMES_DIR, ".media")
 MENU_DIR = os.path.join(FIXTURES_DIR, "menu")
+COLLECTIONS_DIR = os.path.join(FIXTURES_DIR, "Collections")
+ROOT_MEDIA_DIR = os.path.join(FIXTURES_DIR, ".media")
 
 Z64_MAGIC = 0x80371240
 
@@ -80,6 +82,15 @@ def make_background(path):
     ], check=True)
 
 
+def write_collection(path, names):
+    with open(path, "w") as f:
+        f.write("[collection]\n")
+        for i, name in enumerate(names):
+            f.write(f"{i}_primary_path=rom:/games/{name}.z64\n")
+            f.write(f"{i}_secondary_path=\n")
+            f.write(f"{i}_type=1\n")
+
+
 def main():
     os.makedirs(MEDIA_DIR, exist_ok=True)
     os.makedirs(MENU_DIR, exist_ok=True)
@@ -132,6 +143,26 @@ def main():
         if i % 10 == 0:
             make_rom(os.path.join(stress_dir, f"{title} (Europe).z64"), title, "NSTP")
             shutil.copyfile(sprite_src, os.path.join(stress_media, f"{title} (Europe).sprite"))
+
+    # Collections: history.ini-format files browsed from the Collections
+    # virtual root entry. "01) Racing" tests the ordering prefix (sorted
+    # first, displayed clean) and has sidecar art; "Shooters" has neither.
+    collections_media = os.path.join(COLLECTIONS_DIR, ".media")
+    os.makedirs(collections_media, exist_ok=True)
+    os.makedirs(ROOT_MEDIA_DIR, exist_ok=True)
+    write_collection(os.path.join(COLLECTIONS_DIR, "01) Racing.ini"), [
+        "Mario Kart 64 (USA)",
+        "F-Zero X (USA)",
+        "01) Wave Race 64 (USA)",
+    ])
+    write_collection(os.path.join(COLLECTIONS_DIR, "Shooters.ini"), [
+        "GoldenEye 007 (USA)",
+        "02) Perfect Dark (USA)",
+        "Star Fox 64 (USA)",
+    ])
+    make_art(os.path.join(collections_media, "01) Racing.png"), "Racing", "#00695C", (280, 200))
+    # Art for the Collections virtual entry at the storage root.
+    make_art(os.path.join(ROOT_MEDIA_DIR, "Collections.png"), "Collections", "#4527A0", (280, 200))
 
     make_background(os.path.join(MEDIA_DIR, "bg.png"))
 

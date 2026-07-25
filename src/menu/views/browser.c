@@ -443,6 +443,16 @@ static bool load_directory (menu_t *menu) {
             hide = true;
         }
 
+        // The NextUI theme replaces the real Collections folder at the root
+        // with its virtual entry; hide the folder so it is not listed twice.
+        // Show Hidden Files reveals it again, like other system entries.
+        if (!menu->settings.show_protected_entries && theme_is_nextui() &&
+            (entry_type == ENTRY_TYPE_DIR) &&
+            (strcasecmp(info.d_name, COLLECTIONS_DIRECTORY) == 0) &&
+            path_is_root(menu->browser.directory)) {
+            hide = true;
+        }
+
         // Skip save files if they are hidden
         if (!menu->settings.show_save_files && (entry_type == ENTRY_TYPE_SAVE)) {
             hide = true;
@@ -516,10 +526,15 @@ static bool load_directory (menu_t *menu) {
 
     assign_display_names(menu->browser.list, menu->browser.entries);
 
-    // The NextUI theme surfaces History and Favorites as virtual folders at
-    // the root of the browser (mirroring NextUI's Recently Played), shown
-    // only when they have content.
+    // The NextUI theme surfaces History, Favorites and Collections as virtual
+    // folders at the root of the browser (mirroring NextUI's Recently Played
+    // and Collections). History and Favorites show only when they have
+    // content; Collections shows whenever its folder exists on storage.
+    // Each insert prepends, so the on-screen order is the reverse of this.
     if (theme_is_nextui() && path_is_root(menu->browser.directory)) {
+        if (collections_directory_exists(menu->storage_prefix)) {
+            browser_insert_virtual_entry(menu, "Collections", ENTRY_TYPE_VIRTUAL_COLLECTIONS);
+        }
         if (bookkeeping_list_has_items(menu->bookkeeping.favorite_items, FAVORITES_COUNT)) {
             browser_insert_virtual_entry(menu, "Favorites", ENTRY_TYPE_VIRTUAL_FAVORITES);
         }
@@ -669,15 +684,91 @@ static void add_entry_to_favorites (menu_t *menu, void *arg) {
     sound_play_effect(SFX_SETTING);
 }
 
+static bool entry_is_virtual (entry_type_t type) {
+    return (type == ENTRY_TYPE_VIRTUAL_HISTORY) ||
+           (type == ENTRY_TYPE_VIRTUAL_FAVORITES) ||
+           (type == ENTRY_TYPE_VIRTUAL_COLLECTIONS);
+}
+
+static collection_entry_t submenu_collections[COLLECTIONS_MAX];
+static int submenu_collections_count = 0;
+static component_context_menu_t *collections_submenu = NULL;
+
+static void add_entry_to_collection (menu_t *menu, void *arg) {
+    int index = (int) (intptr_t) (arg);
+
+    if (!menu->browser.entry || index < 0 || index >= submenu_collections_count) {
+        return;
+    }
+
+    bookkeeping_item_types_t type;
+    switch (menu->browser.entry->type) {
+        case ENTRY_TYPE_ROM: type = BOOKKEEPING_TYPE_ROM; break;
+        case ENTRY_TYPE_DISK: type = BOOKKEEPING_TYPE_DISK; break;
+        default: return;
+    }
+
+    path_t *path = path_clone_push(menu->browser.directory, menu->browser.entry->name);
+    collections_add_result_t result = collections_item_add(menu->storage_prefix, submenu_collections[index].filename, path, NULL, type);
+    path_free(path);
+
+    if (result == COLLECTIONS_ADD_FULL) {
+        menu_show_error(menu, "Collection is full");
+    } else if (result == COLLECTIONS_ADD_ERROR) {
+        menu_show_error(menu, "Couldn't save the collection");
+    } else {
+        sound_play_effect(SFX_SETTING);
+    }
+}
+
 static component_context_menu_t entry_context_menu = {
     .list = {
         { .text = "Show entry properties", .action = show_properties },
         { .text = "Add to favorites", .action = add_entry_to_favorites },
+        { .text = "Add to collection" }, // Submenu attached by rebuild_collections_submenu.
         { .text = "Delete selected entry", .action = delete_entry },
         { .text = "Set current directory as default", .action = set_default_directory },
         COMPONENT_CONTEXT_MENU_LIST_END,
     }
 };
+
+#define ENTRY_CONTEXT_MENU_COLLECTION_ROW (2)
+
+/**
+ * @brief Rebuild the "Add to collection" submenu from the Collections folder.
+ *
+ * Runs every time the entry options menu opens so the list tracks files
+ * added or removed on the card. With no collections found, the submenu holds
+ * a single inert row (collections are created on a computer, not in-menu).
+ */
+static void rebuild_collections_submenu (menu_t *menu) {
+    collections_scan_free(submenu_collections, submenu_collections_count);
+    submenu_collections_count = collections_scan(menu->storage_prefix, submenu_collections, COLLECTIONS_MAX);
+
+    free(collections_submenu);
+
+    int rows = (submenu_collections_count > 0) ? submenu_collections_count : 1;
+    size_t item_size = sizeof(collections_submenu->list[0]);
+    collections_submenu = calloc(1, sizeof(component_context_menu_t) + ((rows + 1) * item_size));
+    if (!collections_submenu) {
+        entry_context_menu.list[ENTRY_CONTEXT_MENU_COLLECTION_ROW].submenu = NULL;
+        return;
+    }
+
+    if (submenu_collections_count > 0) {
+        for (int i = 0; i < submenu_collections_count; i++) {
+            collections_submenu->list[i].text = submenu_collections[i].display_name
+                ? submenu_collections[i].display_name
+                : submenu_collections[i].filename;
+            collections_submenu->list[i].action = add_entry_to_collection;
+            collections_submenu->list[i].arg = (void *) (intptr_t) (i);
+        }
+    } else {
+        collections_submenu->list[0].text = "No collections found";
+    }
+
+    entry_context_menu.list[ENTRY_CONTEXT_MENU_COLLECTION_ROW].submenu = collections_submenu;
+}
 
 static component_context_menu_t archive_context_menu = {
     .list = {
@@ -816,6 +907,9 @@ static void process (menu_t *menu) {
             case ENTRY_TYPE_VIRTUAL_FAVORITES:
                 menu->next_mode = MENU_MODE_FAVORITE;
                 break;
+            case ENTRY_TYPE_VIRTUAL_COLLECTIONS:
+                menu->next_mode = MENU_MODE_COLLECTIONS;
+                break;
             case ENTRY_TYPE_ROM_CHEAT:
                 menu->next_mode = MENU_MODE_FILE_INFO; // FIXME: Implement MENU_MODE_LOAD_ROM_CHEAT.
                 break;
@@ -847,8 +941,16 @@ static void process (menu_t *menu) {
         }
         sound_play_effect(SFX_EXIT);
     } else if (menu->actions.options && menu->browser.entry) {
-        ui_components_context_menu_show(menu->browser.archive ? &archive_context_menu : &entry_context_menu);
-        sound_play_effect(SFX_SETTING);
+        // Virtual entries (History, Favorites, Collections) have no file
+        // operations; notably "Delete selected entry" would otherwise target
+        // a real path like sd:/Collections.
+        if (!entry_is_virtual(menu->browser.entry->type)) {
+            if (!menu->browser.archive) {
+                rebuild_collections_submenu(menu);
+            }
+            ui_components_context_menu_show(menu->browser.archive ? &archive_context_menu : &entry_context_menu);
+            sound_play_effect(SFX_SETTING);
+        }
     } else if (menu->actions.settings) {
         if (theme_is_nextui()) {
             menu->next_mode = MENU_MODE_SETTINGS_EDITOR;
@@ -865,12 +967,14 @@ static void process (menu_t *menu) {
     }
 
     if (theme_is_nextui()) {
+        ui_components_browser_folder_bg_update(path_get(menu->browser.directory));
+
         ui_components_browser_art_update(
             menu->storage_prefix,
             path_get(menu->browser.directory),
             menu->browser.entry ? menu->browser.entry->name : NULL,
             menu->browser.entry
-                ? (((menu->browser.entry->type == ENTRY_TYPE_VIRTUAL_HISTORY) || (menu->browser.entry->type == ENTRY_TYPE_VIRTUAL_FAVORITES))
+                ? (entry_is_virtual(menu->browser.entry->type)
                     ? ENTRY_TYPE_DIR
                     : menu->browser.entry->type)
                 : ENTRY_TYPE_OTHER
@@ -901,9 +1005,11 @@ static void draw_nextui (menu_t *menu, surface_t *d) {
 
     ui_components_file_list_draw(menu->browser.list, menu->browser.entries, menu->browser.selected, LIST_ENTRIES, true, NULL, NULL);
 
-    ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
-        { "R", "OPTIONS" },
-    }, 1);
+    if (!(menu->browser.entry && entry_is_virtual(menu->browser.entry->type))) {
+        ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
+            { "R", "OPTIONS" },
+        }, 1);
+    }
 
     const char *action = NULL;
     if (menu->browser.entry) {
@@ -917,6 +1023,7 @@ static void draw_nextui (menu_t *menu, surface_t *d) {
             case ENTRY_TYPE_ARCHIVE: action = "OPEN"; break;
             case ENTRY_TYPE_VIRTUAL_HISTORY: action = "OPEN"; break;
             case ENTRY_TYPE_VIRTUAL_FAVORITES: action = "OPEN"; break;
+            case ENTRY_TYPE_VIRTUAL_COLLECTIONS: action = "OPEN"; break;
             default: action = "INFO"; break;
         }
     }

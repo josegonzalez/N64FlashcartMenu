@@ -14,6 +14,8 @@
 
 # Ignore test fixture copies in the libdragon FS (TEST_FS=1 builds)
 /filesystem/games
+/filesystem/Collections
+/filesystem/.media
 
 # Ignore external development tools
 /tools/*
