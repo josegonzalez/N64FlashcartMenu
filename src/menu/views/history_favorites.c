@@ -138,6 +138,27 @@ static void item_move_previous() {
     } while (true);
 }
 
+/** @brief Move a page of occupied slots in either direction (NextUI paging). */
+static void item_move_page (int direction) {
+    int start = selected_item;
+
+    for (int n = 0; n < NEXTUI_ROW_COUNT; n++) {
+        int probe = selected_item;
+        do {
+            probe += direction;
+        } while (probe >= 0 && probe < item_max &&
+                 item_list[probe].bookkeeping_type == BOOKKEEPING_TYPE_EMPTY);
+        if (probe < 0 || probe >= item_max) {
+            break;
+        }
+        selected_item = probe;
+    }
+
+    if (selected_item != start) {
+        sound_play_effect(SFX_CURSOR);
+    }
+}
+
 static void process(menu_t *menu) {
     if(menu->actions.go_down) {
         item_move_next();   
@@ -178,6 +199,11 @@ static void process(menu_t *menu) {
             menu->next_mode = MENU_MODE_FAVORITE;
         }
         sound_play_effect(SFX_CURSOR);
+    } else if (theme_is_nextui() && menu->actions.go_left && selected_item != -1) {
+        // Left/right pages the list, matching the browser.
+        item_move_page(-1);
+    } else if (theme_is_nextui() && menu->actions.go_right && selected_item != -1) {
+        item_move_page(1);
     } else if (theme_is_nextui() && menu->actions.back) {
         menu->next_mode = (tab_context == BOOKKEEPING_TAB_CONTEXT_COLLECTION) ? MENU_MODE_COLLECTIONS : MENU_MODE_BROWSER;
         sound_play_effect(SFX_EXIT);
@@ -427,12 +453,27 @@ static void draw(menu_t *menu, surface_t *display) {
     rdpq_detach_show();   
 }
 
+/**
+ * @brief Whether the view is re-entered from its own load screen with the
+ *        same context, so the previous selection can be kept.
+ */
+static bool returning_from_load (menu_t *menu, bookkeeping_tab_context_t context) {
+    return tab_context == context &&
+        (menu->previous_mode == MENU_MODE_LOAD_ROM || menu->previous_mode == MENU_MODE_LOAD_DISK) &&
+        selected_item >= 0 && selected_item < item_max &&
+        item_list[selected_item].bookkeeping_type != BOOKKEEPING_TYPE_EMPTY;
+}
+
 void view_favorite_init (menu_t *menu) {
+    bool keep_selection = returning_from_load(menu, BOOKKEEPING_TAB_CONTEXT_FAVORITE);
+
     tab_context = BOOKKEEPING_TAB_CONTEXT_FAVORITE;
     item_list = menu->bookkeeping.favorite_items;
     item_max = FAVORITES_COUNT;
 
-    item_reset_selected(menu);
+    if (!keep_selection) {
+        item_reset_selected(menu);
+    }
 }
 
 void view_favorite_display (menu_t *menu, surface_t *display) {
@@ -441,11 +482,15 @@ void view_favorite_display (menu_t *menu, surface_t *display) {
 }
 
 void view_history_init (menu_t *menu) {
+    bool keep_selection = returning_from_load(menu, BOOKKEEPING_TAB_CONTEXT_HISTORY);
+
     tab_context = BOOKKEEPING_TAB_CONTEXT_HISTORY;
     item_list = menu->bookkeeping.history_items;
     item_max = HISTORY_COUNT;
 
-    item_reset_selected(menu);
+    if (!keep_selection) {
+        item_reset_selected(menu);
+    }
 }
 
 void view_history_display (menu_t *menu, surface_t *display) {
@@ -454,11 +499,15 @@ void view_history_display (menu_t *menu, surface_t *display) {
 }
 
 void view_collection_init (menu_t *menu) {
+    bool keep_selection = returning_from_load(menu, BOOKKEEPING_TAB_CONTEXT_COLLECTION);
+
     tab_context = BOOKKEEPING_TAB_CONTEXT_COLLECTION;
     item_list = menu->collection.items;
     item_max = COLLECTION_ITEMS_COUNT;
 
-    item_reset_selected(menu);
+    if (!keep_selection) {
+        item_reset_selected(menu);
+    }
 }
 
 void view_collection_display (menu_t *menu, surface_t *display) {

@@ -50,6 +50,19 @@ static void process (menu_t *menu) {
     } else if (menu->actions.go_up && (selected > 0)) {
         selected--;
         sound_play_effect(SFX_CURSOR);
+    } else if (menu->actions.go_left && (selected > 0)) {
+        // Left/right pages the list, matching the browser.
+        selected -= NEXTUI_ROW_COUNT;
+        if (selected < 0) {
+            selected = 0;
+        }
+        sound_play_effect(SFX_CURSOR);
+    } else if (menu->actions.go_right && (selected != -1) && (selected < (collections_count - 1))) {
+        selected += NEXTUI_ROW_COUNT;
+        if (selected >= collections_count) {
+            selected = collections_count - 1;
+        }
+        sound_play_effect(SFX_CURSOR);
     } else if (menu->actions.enter && (selected != -1)) {
         open_selected(menu);
     } else if (menu->actions.back) {
@@ -174,6 +187,17 @@ void view_collections_init (menu_t *menu) {
     collections_scan_free(collections, collections_count);
     collections_count = collections_scan(menu->storage_prefix, collections, COLLECTIONS_MAX);
     selected = (collections_count > 0) ? 0 : -1;
+
+    // Coming back from (or having previously opened) a collection, restore
+    // the selection to it instead of jumping to the top of the list.
+    if (menu->collection.filename) {
+        for (int i = 0; i < collections_count; i++) {
+            if (strcmp(collections[i].filename, menu->collection.filename) == 0) {
+                selected = i;
+                break;
+            }
+        }
+    }
 
     if (collections_dir) {
         path_free(collections_dir);
