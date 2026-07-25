@@ -47,7 +47,11 @@ int collections_scan (const char *storage_prefix, collection_entry_t *list, int 
 
     int result = dir_findfirst(path_get(path), &info);
     while (result == 0 && count < max) {
-        if (info.d_type != DT_DIR && file_has_extensions(info.d_name, collection_extensions)) {
+        // Skip dot-files: macOS leaves AppleDouble "._<name>.ini" sidecars
+        // next to collection files on FAT storage, and they match by
+        // extension alone.
+        if (info.d_type != DT_DIR && info.d_name[0] != '.' &&
+            file_has_extensions(info.d_name, collection_extensions)) {
             char *filename = strdup(info.d_name);
             if (!filename) {
                 break;
