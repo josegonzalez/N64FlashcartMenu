@@ -69,19 +69,19 @@ Full-screen background images are supported in two ways:
 
 ### Settings
 
-With the NextUI theme active, pressing `Start` opens a full-screen settings list styled like a native NextUI pak: setting names on the left, values on the right, with the selected row highlighted by an accent pill.
+With the NextUI theme active, pressing `Start` opens a full-screen settings list styled like a native NextUI pak: setting names on the left, values on the right, with the selected row highlighted by an accent pill. `Start` works from the browser as well as the History, Favorites and collections screens, and `B` returns to whichever screen Settings was opened from.
 
 ![NextUI theme settings](images/nextui_settings.png)
 
 - `Up`/`Down` select a row.
 - `A`, `Left` or `Right` change the value.
 - `A` opens rows that lead to other screens (Date-Time Settings, Menu Information, Flashcart Information, N64 Information).
-- `B` returns to the browser.
+- `B` returns to the screen Settings was opened from.
 - `R` offers a reset to defaults.
 
 ### Display names
 
-The browser cleans up file names the same way NextUI does: file extensions and trailing tag groups like `(USA)` or `[!]` are hidden, so `GoldenEye 007 (USA).z64` shows as `GoldenEye 007`. When two entries would end up with the same cleaned name (for example the same game in two formats), both show their full filename so they stay distinguishable. A selected name too long for its row scrolls horizontally (marquee) instead of being cut off.
+The browser cleans up file names the same way NextUI does: file extensions and trailing tag groups like `(USA)` or `[!]` are hidden, so `GoldenEye 007 (USA).z64` shows as `GoldenEye 007`. When two entries would end up with the same cleaned name (for example the same game in two formats), both show their full filename so they stay distinguishable. A selected name too long for its row scrolls horizontally (marquee) instead of being cut off. The History, Favorites and collection screens clean names the same way.
 
 Files and folders can also be ordered manually with NextUI's `N) ` prefix convention: a name starting with digits and a closing parenthesis (e.g. `01) Wave Race 64 (USA).z64`) sorts by that prefix but displays without it. Use zero-padded numbers (`01)`, `02)`, ... rather than `1)`, `2)`) so ten and up order correctly.
 
@@ -108,7 +108,7 @@ sd:/Collections/01) Racing.ini
 sd:/Collections/Shooters.ini
 ```
 
-When the folder exists, a **Collections** entry appears at the root of the browser (after History and Favorites). Opening it lists the collections; opening a collection lists its games, with the highlighted game's box art shown like in the browser. `A` plays the highlighted game, `R` removes it from that collection, and `B` goes back.
+When the folder exists, a **Collections** entry appears at the root of the browser (after History and Favorites). Opening it lists the collections; opening a collection lists its games, with the highlighted game's box art shown like in the browser. `A` plays the highlighted game, `R` removes it from that collection, `B` goes back, and `Start` opens Settings from either screen.
 
 Collection files use the same format as `sd:/menu/history.ini`, under a single `[collection]` section with up to 64 numbered entries:
 
