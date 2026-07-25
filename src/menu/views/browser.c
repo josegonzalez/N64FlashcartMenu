@@ -176,6 +176,20 @@ static int compare_entry (const void *pa, const void *pb) {
     return strcasecmp((const char *) (a->name), (const char *) (b->name));
 }
 
+typedef struct {
+    const char *display_name;
+    int index;
+} display_name_ref_t;
+
+static int compare_display_name_ref (const void *pa, const void *pb) {
+    const display_name_ref_t *a = pa;
+    const display_name_ref_t *b = pb;
+    if (!a->display_name || !b->display_name) {
+        return (a->display_name != NULL) - (b->display_name != NULL);
+    }
+    return strcmp(a->display_name, b->display_name);
+}
+
 /**
  * @brief Assign NextUI display names, keeping raw names on collisions.
  *
@@ -191,20 +205,36 @@ static void assign_display_names (entry_t *list, int entries) {
         list[i].display_name = strdup(buffer);
     }
 
+    if (entries < 2) {
+        return;
+    }
+
+    // Sort an index of the display names so collisions can be found by
+    // scanning adjacent runs instead of comparing every pair.
+    display_name_ref_t *sorted = malloc(entries * sizeof(display_name_ref_t));
     bool *collides = calloc(entries, sizeof(bool));
-    if (!collides) {
+    if (!sorted || !collides) {
+        free(sorted);
+        free(collides);
         return;
     }
 
     for (int i = 0; i < entries; i++) {
-        for (int j = i + 1; j < entries; j++) {
-            if (list[i].display_name && list[j].display_name &&
-                strcmp(list[i].display_name, list[j].display_name) == 0) {
-                collides[i] = true;
-                collides[j] = true;
-            }
+        sorted[i].display_name = list[i].display_name;
+        sorted[i].index = i;
+    }
+
+    qsort(sorted, entries, sizeof(display_name_ref_t), compare_display_name_ref);
+
+    for (int i = 1; i < entries; i++) {
+        if (sorted[i - 1].display_name && sorted[i].display_name &&
+            strcmp(sorted[i - 1].display_name, sorted[i].display_name) == 0) {
+            collides[sorted[i - 1].index] = true;
+            collides[sorted[i].index] = true;
         }
     }
+
+    free(sorted);
 
     for (int i = 0; i < entries; i++) {
         if (collides[i]) {
@@ -400,40 +430,28 @@ static bool load_directory (menu_t *menu) {
     while (result == 0) {
         bool hide = false;
 
+        entry_type_t entry_type = entry_type_from_name(info.d_name, info.d_type == DT_DIR);
+
         if (!menu->settings.show_protected_entries) {
             path_push(path, info.d_name);
             hide = path_is_hidden(path);
             path_pop(path);
         }
 
-        if (!menu->settings.show_saves_folder) {
-            path_push(path, info.d_name);
-            // Skip the "saves" directory if it is hidden (this is case sensitive)
-            if (strcmp(info.d_name, SAVE_DIRECTORY_NAME) == 0) {
-                hide = true;
-            }
-            path_pop(path);
+        // Skip the "saves" directory if it is hidden (this is case sensitive)
+        if (!menu->settings.show_saves_folder && (strcmp(info.d_name, SAVE_DIRECTORY_NAME) == 0)) {
+            hide = true;
         }
 
-        if (!menu->settings.show_save_files) {
-            path_push(path, info.d_name);
-            // Skip save files if they are hidden (this is case sensitive)
-            if (file_has_extensions(info.d_name, save_extensions)) {
-                hide = true;
-            }
-            path_pop(path);
+        // Skip save files if they are hidden
+        if (!menu->settings.show_save_files && (entry_type == ENTRY_TYPE_SAVE)) {
+            hide = true;
         }
 
-        if (!menu->settings.show_cheat_files) {
-            path_push(path, info.d_name);
-            // Skip cheat files if they are hidden (this is case sensitive)
-            if (file_has_extensions(info.d_name, cheat_extensions)) {
-                hide = true;
-            }
-            path_pop(path);
+        // Skip cheat files if they are hidden
+        if (!menu->settings.show_cheat_files && (entry_type == ENTRY_TYPE_ROM_CHEAT)) {
+            hide = true;
         }
-
-        entry_type_t entry_type = entry_type_from_name(info.d_name, info.d_type == DT_DIR);
 
         if (menu->settings.show_only_supported_files && (entry_type == ENTRY_TYPE_OTHER)) {
             hide = true;
@@ -456,6 +474,7 @@ static bool load_directory (menu_t *menu) {
             entry_t *entry = &menu->browser.list[menu->browser.entries];
 
             entry->name = strdup(info.d_name);
+            entry->display_name = NULL;
             if (!entry->name) {
                 path_free(path);
                 browser_list_free(menu);
@@ -477,6 +496,15 @@ static bool load_directory (menu_t *menu) {
     if (result < -1) {
         browser_list_free(menu);
         return true;
+    }
+
+    // browser_list_reserve over-allocates, so give the slack back after a scan.
+    if ((menu->browser.entries > 0) && (menu->browser.entries < menu->browser.list_capacity)) {
+        entry_t *trimmed = realloc(menu->browser.list, menu->browser.entries * sizeof(entry_t));
+        if (trimmed) {
+            menu->browser.list = trimmed;
+            menu->browser.list_capacity = menu->browser.entries;
+        }
     }
 
     if (menu->browser.entries > 0) {
