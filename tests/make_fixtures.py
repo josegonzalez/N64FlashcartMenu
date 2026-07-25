@@ -10,6 +10,7 @@ Requires ImageMagick (`magick`) for the PNG generation.
 """
 
 import os
+import shutil
 import struct
 import subprocess
 
@@ -117,12 +118,20 @@ def main():
     # tenth game also exists as a second-region copy so its cleaned display
     # name collides and both must fall back to their full filenames.
     stress_dir = os.path.join(GAMES_DIR, "Stress")
-    os.makedirs(stress_dir, exist_ok=True)
+    stress_media = os.path.join(stress_dir, ".media")
+    os.makedirs(stress_media, exist_ok=True)
+    # Sprite art (a copy of the small Homebrew fixture sprite) for most
+    # entries so the .media index covers a large folder; odd USA entries stay
+    # artless to exercise the no-art path between them.
+    sprite_src = os.path.join(MEDIA_DIR, "Homebrew.sprite")
     for i in range(200):
         title = f"Stress Game {i:03d}"
         make_rom(os.path.join(stress_dir, f"{title} (USA).z64"), title, "NSTE")
+        if i % 2 == 0:
+            shutil.copyfile(sprite_src, os.path.join(stress_media, f"{title} (USA).sprite"))
         if i % 10 == 0:
             make_rom(os.path.join(stress_dir, f"{title} (Europe).z64"), title, "NSTP")
+            shutil.copyfile(sprite_src, os.path.join(stress_media, f"{title} (Europe).sprite"))
 
     make_background(os.path.join(MEDIA_DIR, "bg.png"))
 
