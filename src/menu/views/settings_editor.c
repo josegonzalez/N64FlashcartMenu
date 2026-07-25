@@ -442,6 +442,9 @@ static void nextui_row_activate (menu_t *menu, const settings_row_t *row) {
     }
 }
 
+/** @brief The list view Start was pressed in; B returns there. */
+static menu_mode_t nextui_origin_mode = MENU_MODE_BROWSER;
+
 static void process_nextui (menu_t *menu) {
     if (show_message_reset_settings) {
         if (menu->actions.enter) {
@@ -472,7 +475,7 @@ static void process_nextui (menu_t *menu) {
             nextui_row_activate(menu, row);
         }
     } else if (menu->actions.back) {
-        menu->next_mode = MENU_MODE_BROWSER;
+        menu->next_mode = nextui_origin_mode;
         sound_play_effect(SFX_EXIT);
     } else if (menu->actions.options) {
         show_message_reset_settings = true;
@@ -697,6 +700,20 @@ static void draw (menu_t *menu, surface_t *d) {
 void view_settings_init (menu_t *menu) {
     ui_components_context_menu_init(&options_context_menu);
 
+    // Under the NextUI theme, Start opens Settings from several list views;
+    // remember which one so B returns there. Arriving from anywhere else
+    // (e.g. back out of a settings sub-screen like RTC) keeps the last origin.
+    switch (menu->previous_mode) {
+        case MENU_MODE_BROWSER:
+        case MENU_MODE_COLLECTIONS:
+        case MENU_MODE_COLLECTION:
+        case MENU_MODE_HISTORY:
+        case MENU_MODE_FAVORITE:
+            nextui_origin_mode = menu->previous_mode;
+            break;
+        default:
+            break;
+    }
 }
 
 void view_settings_display (menu_t *menu, surface_t *display) {
