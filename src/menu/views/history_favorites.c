@@ -21,6 +21,48 @@ static int selected_item = -1;
 static bookkeeping_item_t *item_list;
 static uint16_t item_max = 0;
 
+// Cleaned names shown by the NextUI theme, mirroring the browser: extension
+// and trailing tags hidden, with colliding entries falling back to their
+// full filename. Sized for the largest context (collections).
+static char *display_names[COLLECTION_ITEMS_COUNT];
+
+static void display_names_refresh (void) {
+    char buffer[256];
+    bool collides[COLLECTION_ITEMS_COUNT] = { false };
+
+    for (int i = 0; i < COLLECTION_ITEMS_COUNT; i++) {
+        free(display_names[i]);
+        display_names[i] = NULL;
+    }
+
+    for (int i = 0; i < item_max; i++) {
+        if (item_list[i].bookkeeping_type == BOOKKEEPING_TYPE_EMPTY || !path_has_value(item_list[i].primary_path)) {
+            continue;
+        }
+        theme_display_name(path_last_get(item_list[i].primary_path), buffer, sizeof(buffer));
+        display_names[i] = strdup(buffer);
+    }
+
+    for (int i = 0; i < item_max; i++) {
+        for (int j = i + 1; j < item_max; j++) {
+            if (display_names[i] && display_names[j] &&
+                strcmp(display_names[i], display_names[j]) == 0) {
+                collides[i] = true;
+                collides[j] = true;
+            }
+        }
+    }
+
+    for (int i = 0; i < item_max; i++) {
+        if (collides[i]) {
+            // Colliding entries fall back to their full filename, still with
+            // the ordering prefix hidden (as the browser does).
+            free(display_names[i]);
+            display_names[i] = strdup(theme_trim_sorting_meta(path_last_get(item_list[i].primary_path)));
+        }
+    }
+}
+
 // The highlighted item's real location, cached for the box art lookup and
 // refreshed when the selection changes.
 static path_t *art_dir = NULL;
@@ -53,6 +95,7 @@ static void art_target_update (menu_t *menu) {
 static void item_reset_selected(menu_t *menu) {
     selected_item = -1;
     art_item = -2; // Force the art target to refresh even if the index repeats.
+    display_names_refresh();
 
     for(uint16_t i=0; i<item_max; i++) {
         if(item_list[i].bookkeeping_type != BOOKKEEPING_TYPE_EMPTY) {
@@ -275,7 +318,7 @@ static void draw_nextui(menu_t *menu, surface_t *display) {
         }
 
         float y = list_y + (row * NEXTUI_PILL_HEIGHT);
-        char *name = path_last_get(item_list[i].primary_path);
+        const char *name = display_names[i] ? display_names[i] : path_last_get(item_list[i].primary_path);
 
         if (i == selected_item) {
             float text_width = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, name);
