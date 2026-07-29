@@ -198,11 +198,25 @@ static bool art_cache_contains (component_boxart_t *component) {
     return false;
 }
 
+/**
+ * @brief Free an art component after draining the RSP/RDP queue.
+ *
+ * Queued commands from the previous frame may still be blitting the
+ * component's surface; freeing it mid-flight wedges the RDP and the main
+ * loop then spins forever waiting for a framebuffer.
+ */
+static void art_component_free (component_boxart_t *component) {
+    if (component) {
+        rspq_wait();
+        ui_components_boxart_free(component);
+    }
+}
+
 static void art_cache_slot_free (art_cache_slot_t *slot) {
     if (!slot->dir) {
         return;
     }
-    ui_components_boxart_free(slot->component);
+    art_component_free(slot->component);
     art_cache_bytes -= slot->bytes;
     free(slot->dir);
     free(slot->name);
@@ -296,7 +310,7 @@ static void art_cache_store (const char *dir, const char *name, component_boxart
 /** @brief Drop the active art pointer, freeing it unless the cache owns it. */
 static void art_detach (void) {
     if (art && !art_cache_contains(art)) {
-        ui_components_boxart_free(art);
+        art_component_free(art);
     }
     art = NULL;
 }
