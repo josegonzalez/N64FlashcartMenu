@@ -167,17 +167,10 @@ FLAGS="-DDEV_INPUT_INJECT -DDEV_INITIAL_MODE=MENU_MODE_COLLECTIONS" TEST_FS=1 ma
 
 The flag adds a cache-line-aligned global, `dev_input_inject`, that the menu reads through an uncached pointer once per frame: any bits found are processed as a single button press and cleared. The bit assignments are `1` Up, `2` Down, `4` Left, `8` Right, `16` fast (C buttons), `32` A, `64` B, `128` R, `256` Start, `512` L/Z.
 
-A debugger then presses buttons by writing that word in RDRAM. With ares this works over the Network Control Interface's `WRITE_CORE_MEMORY` command; the word's address comes from the ELF symbol table (`mips64-elf-nm build/N64FlashcartMenu.elf | grep dev_input_inject`, masked to the low 24 bits for the RDRAM offset).
+A debugger then presses buttons by writing that word in RDRAM. With ares this works over the Network Control Interface's `WRITE_CORE_MEMORY` command; the word's address comes from the ELF symbol table (`mips64-elf-nm build/N64FlashcartMenu.elf | grep dev_input_inject`) and is used as-is, since NCI interprets addresses through the N64 memory map (the KSEG0 address routes to RDRAM).
 
 > [!IMPORTANT]
-> Stock ares wires `READ_CORE_MEMORY`/`WRITE_CORE_MEMORY` to the first debugger memory node, which for the N64 core is the cartridge ROM, so writes silently do nothing. Patch `desktop-ui/program/nci.cpp` to prefer the RDRAM node in both commands before building ares:
->
-> ```cpp
-> auto memory = memories.front();
-> for(auto& node : memories) {
->   if(node->name() == "RDRAM") { memory = node; break; }
-> }
-> ```
+> The Network Control Interface is not part of upstream ares. Build the `network-control-interface` branch of the [josegonzalez/ares](https://github.com/josegonzalez/ares) fork, whose `READ_CORE_MEMORY`/`WRITE_CORE_MEMORY` commands route addresses through the emulated system's memory map and also accept an explicit `<node>:<offset>` form (for example `Cartridge_ROM:0`). See `docs/network-control-interface.md` in that branch for the full protocol.
 
 `scripts/ares-drive.sh` wraps the whole flow: it resolves the symbol, launches ares, then executes a choreography script from stdin where each line is `press <button>`, `shot <label>` or `wait <seconds>`:
 

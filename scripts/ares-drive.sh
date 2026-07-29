@@ -28,7 +28,8 @@ mkdir -p "${SHOTS_DIR}"
 
 nci() { echo -n "$1" | nc -u -w2 localhost "${NCI_PORT}"; }
 
-# Resolve the injection word's RDRAM offset from the ELF symbol table.
+# Resolve the injection word's address from the ELF symbol table. NCI routes
+# addresses through the N64 memory map, so the KSEG0 address is used as-is.
 addr=$(docker run --rm --platform linux/amd64 -v "${REPO}:/workspace" -w /workspace \
     n64fcm-toolchain:libdragon /opt/libdragon/bin/mips64-elf-nm build/N64FlashcartMenu.elf \
     | grep " dev_input_inject$" | awk '{print $1}')
@@ -36,8 +37,7 @@ if [ -z "${addr}" ]; then
     echo "dev_input_inject not found in ${ELF} - built without -DDEV_INPUT_INJECT?" >&2
     exit 1
 fi
-offset=$(printf "%X" $(( 0x${addr} & 0xFFFFFF )))
-echo "dev_input_inject at 0x${addr} (RDRAM offset 0x${offset})"
+echo "dev_input_inject at 0x${addr}"
 
 press() {
     local value
@@ -57,7 +57,7 @@ press() {
     local b2=$(( (value >> 8) & 0xFF ))
     local b3=$(( value & 0xFF ))
     local reply
-    reply=$(nci "WRITE_CORE_MEMORY ${offset} 00 00 $(printf "%02X" ${b2}) $(printf "%02X" ${b3})")
+    reply=$(nci "WRITE_CORE_MEMORY ${addr} 00 00 $(printf "%02X" ${b2}) $(printf "%02X" ${b3})")
     case "${reply}" in
         *-1*) echo "press $1 REJECTED: ${reply}" >&2 ;;
     esac
