@@ -114,6 +114,8 @@ The NextUI theme also adopts NextUI's navigation feel:
 - `Left`/`Right` (D-pad or C buttons) jump a page at a time, as in NextUI.
 - `C-Up`/`C-Down` fast-scroll, `A` opens or plays, `B` goes back, `R` opens the file options menu, `Start` opens Settings.
 
+The History, Favorites and collection screens navigate the same way, including the wrap at the list edges and `Left`/`Right` paging.
+
 Instead of tabs, **History** and **Favorites** appear as virtual folders at the root of the SD card whenever they have content, mirroring NextUI's Recently Played folder. They can be given art like any other folder (`sd:/.media/History.png`). A third virtual folder, **Collections**, appears after them whenever a `Collections` folder exists on the card (see below).
 
 The classic theme keeps its original controls.
