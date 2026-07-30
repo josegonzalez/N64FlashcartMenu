@@ -120,6 +120,7 @@ This matrix verifies that the menu displays correctly at boot and when launching
 - [ ] Collections: contents view plays entries, `R` removes from the current collection, box art shown
 - [ ] Collections: "Add to collection" in the browser options menu (dedupe, full-collection error)
 - [ ] Box art for the highlighted item in History and Favorites
+- [ ] Up/Down wrap at the list edges in Collections, collection contents, History and Favorites (classic still clamps)
 - [ ] Menu Colors: per-slot RGB editing applies live without a reboot
 - [ ] Menu Colors: built-in palette selection recolors text, chrome and background together
 - [ ] Menu Colors: `sd:/menu/palettes/*.txt` palettes appear in the picker and apply

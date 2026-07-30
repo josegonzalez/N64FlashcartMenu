@@ -44,11 +44,12 @@ static void process (menu_t *menu) {
         return;
     }
 
-    if (menu->actions.go_down && (selected < (collections_count - 1))) {
-        selected++;
+    if (menu->actions.go_down && (collections_count > 1) && (selected != -1)) {
+        // Wrap at the edges, matching the browser.
+        selected = (selected < (collections_count - 1)) ? (selected + 1) : 0;
         sound_play_effect(SFX_CURSOR);
-    } else if (menu->actions.go_up && (selected > 0)) {
-        selected--;
+    } else if (menu->actions.go_up && (collections_count > 1) && (selected != -1)) {
+        selected = (selected > 0) ? (selected - 1) : (collections_count - 1);
         sound_play_effect(SFX_CURSOR);
     } else if (menu->actions.go_left && (selected > 0)) {
         // Left/right pages the list, matching the browser.

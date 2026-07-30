@@ -105,6 +105,24 @@ static void item_reset_selected(menu_t *menu) {
     }  
 }
 
+static int item_first_occupied (void) {
+    for (int i = 0; i < item_max; i++) {
+        if (item_list[i].bookkeeping_type != BOOKKEEPING_TYPE_EMPTY) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static int item_last_occupied (void) {
+    for (int i = item_max - 1; i >= 0; i--) {
+        if (item_list[i].bookkeeping_type != BOOKKEEPING_TYPE_EMPTY) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 static void item_move_next() {
     int last = selected_item;
 
@@ -113,13 +131,21 @@ static void item_move_next() {
         selected_item++;
 
         if(selected_item >= item_max) {
-            selected_item = last;
+            if (theme_is_nextui() && last != -1) {
+                // Wrap to the first occupied slot, matching the browser.
+                selected_item = item_first_occupied();
+                if (selected_item != last) {
+                    sound_play_effect(SFX_CURSOR);
+                }
+            } else {
+                selected_item = last;
+            }
             break;
         } else if(item_list[selected_item].bookkeeping_type != BOOKKEEPING_TYPE_EMPTY) {
             sound_play_effect(SFX_CURSOR);
             break;
         }
-    } while (true);  
+    } while (true);
 }
 
 static void item_move_previous() {
@@ -129,7 +155,15 @@ static void item_move_previous() {
         selected_item--;
 
         if(selected_item < 0) {
-            selected_item = last;
+            if (theme_is_nextui() && last != -1) {
+                // Wrap to the last occupied slot, matching the browser.
+                selected_item = item_last_occupied();
+                if (selected_item != last) {
+                    sound_play_effect(SFX_CURSOR);
+                }
+            } else {
+                selected_item = last;
+            }
             break;
         } else if(item_list[selected_item].bookkeeping_type != BOOKKEEPING_TYPE_EMPTY) {
             sound_play_effect(SFX_CURSOR);
