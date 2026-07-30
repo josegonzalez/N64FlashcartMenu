@@ -66,6 +66,9 @@ press() {
 marker=$(mktemp)
 shot() {
     local label="$1"
+    # Re-activate before every capture: losing foreground mid-run stalls
+    # frame presentation again (see the activate above).
+    osascript -e 'tell application "ares" to activate' 2>/dev/null || true
     touch "${marker}"
     sleep 0.5
     nci "SCREENSHOT" >/dev/null
@@ -87,6 +90,12 @@ open -n "${ARES_APP}" --args \
     "${ROM}"
 
 sleep 12
+
+# An unfocused ares window can be throttled by macOS to the point where no
+# video frames are presented, which silently breaks SCREENSHOT. Activating
+# the app restores presentation.
+osascript -e 'tell application "ares" to activate' 2>/dev/null || true
+sleep 1
 
 while read -r cmd arg; do
     case "${cmd}" in
