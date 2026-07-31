@@ -134,7 +134,7 @@ This matrix verifies that the menu displays correctly at boot and when launching
 - [ ] Menu Colors: built-in palette selection recolors text, chrome and background together
 - [ ] Menu Colors: `sd:/menu/palettes/*.txt` palettes appear in the picker and apply
 - [ ] Menu Colors: `R` resets the seven colors and title pills to NextUI stock without touching other settings
-- [ ] Title Pills: palette `title_pill=1` enables on apply, manual toggle persists, picker preview/restore honors it
+- [ ] Title Pills: toggle swaps bare hint-colored titles for the accent pill, persists, `title_pill=1` palettes enable on apply, picker preview/restore honors it
 - [ ] Palette picker: live full-screen preview follows the highlight; B restores prior colors, A persists
 - [ ] Marquee scrolling of long selected names
 - [ ] Settings tree navigation (B returns to settings from RTC/info screens)

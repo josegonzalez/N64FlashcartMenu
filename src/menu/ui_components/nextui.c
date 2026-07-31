@@ -215,41 +215,44 @@ float ui_components_nextui_title_draw (float max_width, const char *text) {
         max_width = VISIBLE_AREA_WIDTH;
     }
 
-    // Palettes whose accent blends into the background can opt into a pill
-    // behind the title. The text box shrinks by the pill padding so the
-    // pill never grows past the caller's cap.
-    bool pill = theme_title_pill();
-    float text_x = NEXTUI_LIST_X;
-    float text_max = max_width;
-    if (pill) {
-        text_max = max_width - (NEXTUI_BUTTON_PADDING * 2);
-        text_x = NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING;
-
-        float text_w = ui_components_nextui_text_width(FNT_NEXTUI_LARGE, text);
-        if (text_w > text_max) {
+    // The optional pill is NextUI's Game Switcher title treatment: an
+    // accent-filled pill with hint-colored 20px text, matching the hint
+    // chrome. The text box shrinks by the pill padding so the pill never
+    // grows past the caller's cap.
+    if (theme_title_pill()) {
+        float text_max = max_width - (NEXTUI_BUTTON_PADDING * 2);
+        float text_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, text);
+        bool clamped = (text_w > text_max);
+        if (clamped) {
             text_w = text_max;
         }
         ui_components_nextui_pill_draw(NEXTUI_LIST_X, VISIBLE_AREA_Y0,
-            text_w + (NEXTUI_BUTTON_PADDING * 2), NEXTUI_PILL_HEIGHT, theme_color(THEME_COLOR_MAIN));
+            text_w + (NEXTUI_BUTTON_PADDING * 2), NEXTUI_PILL_HEIGHT, theme_accent_color());
+        ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_NEXTUI_HINT,
+            NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, VISIBLE_AREA_Y0,
+            clamped ? text_max : 0, NEXTUI_PILL_HEIGHT, ALIGN_LEFT, text);
+        return text_w + (NEXTUI_BUTTON_PADDING * 2);
     }
 
+    // Bare titles use the hint slot: NextUI's color for all text drawn
+    // directly on the background, so every palette keeps them readable.
     // The 32px face needs vertical slack: a box the height of the 40px hint
     // pills drops the text entirely (the paragraph bbox exceeds the box), so
     // the box gets extra height and a nudge to center against the pills.
     rdpq_text_printn(&(rdpq_textparms_t) {
-        .style_id = STL_NEXTUI_ACCENT,
-        .width = text_max,
+        .style_id = STL_NEXTUI_HINT,
+        .width = max_width,
         .height = NEXTUI_PILL_HEIGHT + 16,
         .align = ALIGN_LEFT,
         .valign = VALIGN_CENTER,
         .wrap = WRAP_ELLIPSES,
-    }, FNT_NEXTUI_LARGE, text_x, VISIBLE_AREA_Y0 - 8, text, strlen(text));
+    }, FNT_NEXTUI_LARGE, NEXTUI_LIST_X, VISIBLE_AREA_Y0 - 8, text, strlen(text));
 
     float text_w = ui_components_nextui_text_width(FNT_NEXTUI_LARGE, text);
-    if (text_w > text_max) {
-        text_w = text_max;
+    if (text_w > max_width) {
+        text_w = max_width;
     }
-    return pill ? (text_w + (NEXTUI_BUTTON_PADDING * 2)) : text_w;
+    return text_w;
 }
 
 void ui_components_nextui_body_text_draw (menu_font_type_t font, char *fmt, ...) {

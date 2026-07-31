@@ -22,14 +22,14 @@ The theme's colors follow NextUI's seven configurable slots, defaulting to NextU
 | Slot | Meaning |
 |---|---|
 | Main Color | Selection pill, button circles, progress fills |
-| Primary Accent | Chrome pills, screen titles and the folder placeholder tint |
+| Primary Accent | Chrome pills, the optional title pill and the folder placeholder tint |
 | Secondary Accent | Button glyph letters |
 | List Text | Unselected list text |
 | List Text (Selected) | Text on the selection pill |
-| Hint Text | Hint pill text |
+| Hint Text | Hint pill text, screen titles and the load screen's icons |
 | Background | Screen background when no image is set |
 
-Open **Start** -> **Menu Colors** to change them. The **Palette** row picks from the palettes built into the menu (all 18 of NextUI's stock palettes, including the Catppuccin family) plus any found on the SD card; selecting a color row opens an editor where `Left`/`Right` pick the R/G/B channel, `Up`/`Down` adjust it (`C-Up`/`C-Down` in bigger steps), `A` saves and `B` cancels. Changes apply immediately, no reboot needed, and `R` in Menu Colors resets the colors and title pills to NextUI stock. Because some palettes pair a Primary Accent with a near-identical Background (making bare titles hard to read), the **Title Pills** row draws a Main-colored pill behind every screen title; palettes set its default and every built-in palette except Default enables it, but you can toggle it any time. The palette picker is a live preview: the whole screen re-renders in the highlighted palette as you move through the list - title, selection pill, list text, hints and the background color itself - with a strip of the palette's seven colors beside the list. `A` applies the highlighted palette; `B` restores the colors you came in with.
+Open **Start** -> **Menu Colors** to change them. The **Palette** row picks from the palettes built into the menu (all 18 of NextUI's stock palettes, including the Catppuccin family) plus any found on the SD card; selecting a color row opens an editor where `Left`/`Right` pick the R/G/B channel, `Up`/`Down` adjust it (`C-Up`/`C-Down` in bigger steps), `A` saves and `B` cancels. Changes apply immediately, no reboot needed, and `R` in Menu Colors resets the colors and title pills to NextUI stock. Screen titles draw in the Hint Text color - NextUI's color for all text placed directly on the background - so they stay readable in every palette; the **Title Pills** row instead draws NextUI's Game Switcher title treatment, an accent-filled pill with hint-colored text, behind every screen title. Palettes can set its default (none of the built-ins do) and you can toggle it any time. The palette picker is a live preview: the whole screen re-renders in the highlighted palette as you move through the list - title, selection pill, list text, hints and the background color itself - with a strip of the palette's seven colors beside the list. `A` applies the highlighted palette; `B` restores the colors you came in with.
 
 Custom palettes go in `sd:/menu/palettes/` as `.txt` files in NextUI's palette format, so palettes made for NextUI devices drop straight in:
 
@@ -43,10 +43,9 @@ color4=0xFFFFFFFF
 color5=0x000000FF
 color6=0xFFFFFFFF
 color7=0x000000FF
-title_pill=1
 ```
 
-Colors are `0xRRGGBB` or `0xRRGGBBAA` (the alpha is ignored); `name` is optional and falls back to the filename. `title_pill=1` is an optional N64FlashcartMenu extension that turns on the title pill when the palette is applied (palettes without it, including any made for NextUI devices, leave titles bare). The toggle is stored in `sd:/menu/config.ini` as `theme_title_pill`. The seven colors are also stored individually in `sd:/menu/config.ini` as `theme_color1` through `theme_color7` (RGB hex), so they can be hand-edited too; the older `theme_accent_color` key is still honored and kept in sync.
+Colors are `0xRRGGBB` or `0xRRGGBBAA` (the alpha is ignored); `name` is optional and falls back to the filename. `title_pill=1` is an optional N64FlashcartMenu extension that turns on the title pill when the palette is applied; palettes without it, including any made for NextUI devices and all of the built-ins, leave titles bare. The toggle is stored in `sd:/menu/config.ini` as `theme_title_pill`. The seven colors are also stored individually in `sd:/menu/config.ini` as `theme_color1` through `theme_color7` (RGB hex), so they can be hand-edited too; the older `theme_accent_color` key is still honored and kept in sync.
 
 ### Box art
 
@@ -160,7 +159,7 @@ sd:/Collections/.media/01) Racing.png
 
 ![NextUI theme load screen](images/nextui_loadscreen.png)
 
-Selecting a game opens the load screen, redesigned under the NextUI theme with the game's description as the main content. The screen shows the game's name as an accent-colored title (as on every NextUI screen) with the hint pills, then a hero band: up to three lines of description with Developer, Publisher and Released rows underneath, and the game's box art on the right (loaded in the background so the screen opens instantly). When a game has more than one metadata image, `Left`/`Right` cycle through them and a hint appears under the art; when it has none, a bordered cartridge placeholder marks the spot. Below, an eight-row ledger pairs an icon with each fact: Players (one filled head per supported player), Save type, TV region, Expansion PAK, Rumble PAK, Transfer PAK, Datel Cheats and Patches. Rows whose value is `Not used`, `Off` or `Not required` render dimmed but stay visible. `A` plays, `B` returns to wherever the game was opened from, `R` opens the per-game options, and `Start` opens the extended info view.
+Selecting a game opens the load screen, redesigned under the NextUI theme with the game's description as the main content. The screen shows the game's name as a title (styled like every NextUI screen title) with the hint pills, then a hero band: up to three lines of description with Developer, Publisher and Released rows underneath, and the game's box art on the right (loaded in the background so the screen opens instantly). When a game has more than one metadata image, `Left`/`Right` cycle through them and a hint appears under the art; when it has none, a bordered cartridge placeholder marks the spot. Below, an eight-row ledger pairs an icon with each fact: Players (one filled head per supported player), Save type, TV region, Expansion PAK, Rumble PAK, Transfer PAK, Datel Cheats and Patches. Rows whose value is `Not used`, `Off` or `Not required` render dimmed but stay visible. `A` plays, `B` returns to wherever the game was opened from, `R` opens the per-game options, and `Start` opens the extended info view.
 
 #### Where the data comes from
 
