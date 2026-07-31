@@ -91,7 +91,7 @@ static void draw (menu_t *menu, surface_t *d) {
     if (theme_is_nextui()) {
         char clean_name[256];
         theme_display_name(menu->browser.entry->name, clean_name, sizeof(clean_name));
-        ui_components_nextui_title_pill_draw(false, clean_name);
+        ui_components_nextui_title_draw(0, clean_name);
 
         char formatted_bitrate[24];
         char formatted_samplerate[24];

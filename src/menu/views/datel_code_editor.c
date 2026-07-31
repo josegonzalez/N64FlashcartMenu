@@ -481,7 +481,7 @@ static void draw (menu_t *menu, surface_t *display) {
     ui_components_layout_draw();
 
     if (theme_is_nextui()) {
-        ui_components_nextui_title_pill_draw(false, "Datel Code Editor");
+        ui_components_nextui_title_draw(0, "Datel Code Editor");
     } else {
         ui_components_main_text_draw(
             STL_DEFAULT,

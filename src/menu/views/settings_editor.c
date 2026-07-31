@@ -488,7 +488,7 @@ static void draw_nextui (menu_t *menu, surface_t *d) {
 
     ui_components_background_draw();
 
-    ui_components_nextui_title_pill_draw(false, "Settings");
+    ui_components_nextui_title_draw(0, "Settings");
 
     int count = NEXTUI_SETTINGS_ROW_TOTAL;
     int list_y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + NEXTUI_BUTTON_MARGIN;

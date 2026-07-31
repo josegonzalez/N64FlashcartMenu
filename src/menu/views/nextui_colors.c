@@ -95,7 +95,7 @@ static void draw (menu_t *menu, surface_t *display) {
         return;
     }
 
-    ui_components_nextui_title_pill_draw(false, "Menu Colors");
+    ui_components_nextui_title_draw(0, "Menu Colors");
 
     int list_y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + NEXTUI_BUTTON_MARGIN;
 

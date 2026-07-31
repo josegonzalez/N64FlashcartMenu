@@ -86,7 +86,7 @@ static void draw (menu_t *menu, surface_t *display) {
         return;
     }
 
-    ui_components_nextui_title_pill_draw(false, "Palettes");
+    ui_components_nextui_title_draw(0, "Palettes");
 
     int list_y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + NEXTUI_BUTTON_MARGIN;
     int visible_rows = (NEXTUI_HINT_Y - NEXTUI_BUTTON_MARGIN - list_y) / NEXTUI_SETTINGS_ROW_HEIGHT;
