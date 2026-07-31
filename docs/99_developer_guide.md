@@ -156,6 +156,8 @@ EOF
 
 Screenshots land in `tmp/claude/shots/` (or the second argument) named after their labels; validate each is at least 640 px wide, then copy curated ones into `docs/images/` for the site. Presses are single-frame edges, so menu debouncing behaves exactly as with a real pad; allow `wait` time after presses that trigger loads or view changes.
 
+The script launches ares with `Input/Defocus=Allow`. The default (`Pause`) stops the core whenever the ares window is unfocused, so injected presses written while another window has focus pile up in the injection word and merge into a single press when emulation resumes - the symptom is a choreography whose presses land only partially and nondeterministically.
+
 ### How to add debug code
 Within the code, use the `debugf` command, and then deploy using a debug build e.g. `make run-debug`.
 
