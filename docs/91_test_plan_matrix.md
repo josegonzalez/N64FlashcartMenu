@@ -125,6 +125,11 @@ This matrix verifies that the menu displays correctly at boot and when launching
 - [ ] Load screen: game database values with `metadata.ini` overrides (players, publisher, description)
 - [ ] Load screen: box art panel, Left/Right image cycling with hint only when 2+ images, NO IMAGE placeholder
 - [ ] Load screen: classic theme layout unchanged
+- [ ] Hint groups render one pill per button pair on all NextUI screens
+- [ ] Load screen: Developer/Publisher/Released rows; art and image scan load lazily after first frame
+- [ ] Tinted icons render in color on real hardware (accent, muted and white states)
+- [ ] Start -> Settings -> B keeps the selection in History, Favorites and collection contents
+- [ ] R removal in collections and Favorites shows an A-confirm/B-cancel prompt (classic removes instantly)
 - [ ] Menu Colors: per-slot RGB editing applies live without a reboot
 - [ ] Menu Colors: built-in palette selection recolors text, chrome and background together
 - [ ] Menu Colors: `sd:/menu/palettes/*.txt` palettes appear in the picker and apply
