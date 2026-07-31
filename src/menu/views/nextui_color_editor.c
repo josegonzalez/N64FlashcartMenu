@@ -95,7 +95,7 @@ static void draw (menu_t *menu, surface_t *display) {
         return;
     }
 
-    ui_components_nextui_title_pill_draw(false, slot_labels[edited_slot]);
+    ui_components_nextui_title_draw(0, slot_labels[edited_slot]);
 
     // Live preview of the working color above the channel fields.
     color_t working = RGBA32(channels[0], channels[1], channels[2], 0xFF);

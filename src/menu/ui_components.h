@@ -590,12 +590,12 @@ void ui_components_nextui_body_text_draw (menu_font_type_t font, char *fmt, ...)
 void ui_components_nextui_row_draw (float y, const char *label, const char *value, float right_edge);
 
 /**
- * @brief Draw an accent pill with text at the top of the screen (title or status).
+ * @brief Draw the screen title: accent-colored 32px text at the top left.
  *
- * @param align_right Whether to align the pill to the right screen edge.
+ * @param max_width Text box width cap (ellipsized beyond it); 0 uses the full visible width.
  * @param text The text to draw.
- * @return Width of the drawn pill.
+ * @return Width of the drawn text (capped at max_width).
  */
-float ui_components_nextui_title_pill_draw (bool align_right, const char *text);
+float ui_components_nextui_title_draw (float max_width, const char *text);
 
 #endif /* UI_COMPONENTS_H__ */

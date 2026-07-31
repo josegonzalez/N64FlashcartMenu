@@ -168,7 +168,7 @@ static void draw (menu_t *menu, surface_t *d) {
     ui_components_layout_draw();
 
     if (theme_is_nextui()) {
-        ui_components_nextui_title_pill_draw(false, "Controller Pak Note Dump");
+        ui_components_nextui_title_draw(0, "Controller Pak Note Dump");
     } else {
         ui_components_main_text_draw(STL_DEFAULT,
             ALIGN_CENTER, VALIGN_TOP,

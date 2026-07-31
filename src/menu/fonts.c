@@ -40,6 +40,7 @@ static void register_nextui_font_styles (rdpq_font_t *font) {
     rdpq_font_style(font, STL_BLACK, &((rdpq_fontstyle_t) { .color = theme_color(THEME_COLOR_LIST_TEXT_SELECTED) }));
     rdpq_font_style(font, STL_NEXTUI_GLYPH, &((rdpq_fontstyle_t) { .color = theme_color(THEME_COLOR_ACCENT2) }));
     rdpq_font_style(font, STL_NEXTUI_HINT, &((rdpq_fontstyle_t) { .color = theme_color(THEME_COLOR_HINT) }));
+    rdpq_font_style(font, STL_NEXTUI_ACCENT, &((rdpq_fontstyle_t) { .color = theme_color(THEME_COLOR_ACCENT) }));
 }
 
 static void load_default_font (char *custom_font_path) {

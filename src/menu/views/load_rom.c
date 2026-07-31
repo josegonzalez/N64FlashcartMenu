@@ -788,7 +788,7 @@ static void draw_nextui_load (menu_t *menu) {
     // Header: the theme's standard title pill and top hint group.
     char clean_name[256];
     theme_display_name(rom_filename, clean_name, sizeof(clean_name));
-    ui_components_nextui_title_pill_draw(false, clean_name);
+    ui_components_nextui_title_draw(NEXTUI_TITLE_MAX_WIDTH, clean_name);
     ui_components_nextui_hint_group_draw_top(true, (ui_components_nextui_hint_t []) {
         { "START", "INFO" },
     }, 1);

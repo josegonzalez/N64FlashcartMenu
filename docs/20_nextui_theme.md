@@ -22,11 +22,11 @@ The theme's colors follow NextUI's seven configurable slots, defaulting to NextU
 | Slot | Meaning |
 |---|---|
 | Main Color | Selection pill, button circles, progress fills |
-| Primary Accent | Chrome pills and the folder placeholder tint |
+| Primary Accent | Chrome pills, screen titles and the folder placeholder tint |
 | Secondary Accent | Button glyph letters |
 | List Text | Unselected list text |
 | List Text (Selected) | Text on the selection pill |
-| Hint Text | Hint and title pill text |
+| Hint Text | Hint pill text |
 | Background | Screen background when no image is set |
 
 Open **Start** -> **Menu Colors** to change them. The **Palette** row picks from the palettes built into the menu (all 18 of NextUI's stock palettes, including the Catppuccin family) plus any found on the SD card; selecting a color row opens an editor where `Left`/`Right` pick the R/G/B channel, `Up`/`Down` adjust it (`C-Up`/`C-Down` in bigger steps), `A` saves and `B` cancels. Changes apply immediately, no reboot needed, and `R` in Menu Colors resets the colors to NextUI stock.
@@ -159,7 +159,7 @@ sd:/Collections/.media/01) Racing.png
 
 ![NextUI theme load screen](images/nextui_loadscreen.png)
 
-Selecting a game opens the load screen, redesigned under the NextUI theme with the game's description as the main content. The screen shows the standard title pill and hint pills, then a hero band: up to three lines of description with a byline underneath (`developer - publisher - year`), and the game's box art on the right. When a game has more than one metadata image, `Left`/`Right` cycle through them and a hint appears under the art; when it has none, a bordered cartridge placeholder marks the spot. Below, an eight-row ledger pairs an icon with each fact: Players (one filled head per supported player), Save type, TV region, Expansion PAK, Rumble PAK, Transfer PAK, Datel Cheats and Patches. Rows whose value is `Not used`, `Off` or `Not required` render dimmed but stay visible. `A` plays, `B` returns to wherever the game was opened from, `R` opens the per-game options, and `Start` opens the extended info view.
+Selecting a game opens the load screen, redesigned under the NextUI theme with the game's description as the main content. The screen shows the game's name as an accent-colored title (as on every NextUI screen) with the hint pills, then a hero band: up to three lines of description with a byline underneath (`developer - publisher - year`), and the game's box art on the right. When a game has more than one metadata image, `Left`/`Right` cycle through them and a hint appears under the art; when it has none, a bordered cartridge placeholder marks the spot. Below, an eight-row ledger pairs an icon with each fact: Players (one filled head per supported player), Save type, TV region, Expansion PAK, Rumble PAK, Transfer PAK, Datel Cheats and Patches. Rows whose value is `Not used`, `Off` or `Not required` render dimmed but stay visible. `A` plays, `B` returns to wherever the game was opened from, `R` opens the per-game options, and `Start` opens the extended info view.
 
 #### Where the data comes from
 

@@ -154,7 +154,7 @@ static void draw (menu_t *menu, surface_t *d) {
          if( menu->current_time >= 0 ) {
 
             if (theme_is_nextui()) {
-                ui_components_nextui_title_pill_draw(false, "Date-Time Settings");
+                ui_components_nextui_title_draw(0, "Date-Time Settings");
                 ui_components_nextui_body_text_draw(
             FNT_NEXTUI_SMALL,
                     "Press A to set the RTC date and time.\n"
@@ -201,7 +201,7 @@ static void draw (menu_t *menu, surface_t *d) {
          else {
 
             if (theme_is_nextui()) {
-                ui_components_nextui_title_pill_draw(false, "Date-Time Settings");
+                ui_components_nextui_title_draw(0, "Date-Time Settings");
                 ui_components_nextui_body_text_draw(
             FNT_NEXTUI_SMALL,
                     "This cart does not support a real time clock.\n"

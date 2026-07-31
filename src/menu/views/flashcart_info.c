@@ -110,7 +110,7 @@ static void draw (menu_t *menu, surface_t *d) {
     ui_components_layout_draw();
 
     if (theme_is_nextui()) {
-        ui_components_nextui_title_pill_draw(false, "Flashcart Information");
+        ui_components_nextui_title_draw(0, "Flashcart Information");
 
         float row_y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + (NEXTUI_BUTTON_MARGIN * 2);
         float right_edge = VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING;
