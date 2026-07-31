@@ -7,4 +7,3 @@ color4=0x33201DFF
 color5=0xFBEAE6FF
 color6=0x8A6259FF
 color7=0xFBECE8FF
-title_pill=1
