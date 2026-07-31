@@ -83,7 +83,15 @@ void ui_components_nextui_pill_draw (float x, float y, float w, float h, color_t
 
 void ui_components_nextui_tinted_sprite_draw (sprite_t *sprite, float x, float y, float scale, color_t color) {
     rdpq_mode_push();
-        tinted_blit_mode(color);
+        // Plain modulate (TEX * PRIM) instead of the pill combiner: the
+        // constant-color program renders these icon sprites black on real
+        // hardware even though emulators draw it correctly. Icon art is pure
+        // white, so modulate outputs exactly the tint color, and the pill
+        // cap/body quantization concern does not apply here.
+        rdpq_set_mode_standard();
+        rdpq_mode_combiner(RDPQ_COMBINER1((TEX0, ZERO, PRIM, ZERO), (TEX0, ZERO, PRIM, ZERO)));
+        rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
+        rdpq_set_prim_color(color);
         rdpq_sprite_blit(sprite, x, y, &(rdpq_blitparms_t) { .scale_x = scale, .scale_y = scale });
     rdpq_mode_pop();
 }
@@ -152,35 +160,46 @@ static float button_glyph_width (const char *button) {
     return NEXTUI_BUTTON_SIZE;
 }
 
+/** @brief Width of a single hint pill (button glyph plus optional label). */
+static float hint_pill_width (const ui_components_nextui_hint_t *hint) {
+    float width = NEXTUI_BUTTON_MARGIN + button_glyph_width(hint->button);
+    if (hint->label && hint->label[0]) {
+        width += NEXTUI_BUTTON_MARGIN;
+        width += ui_components_nextui_text_width(FNT_NEXTUI_SMALL, hint->label);
+    }
+    return width + NEXTUI_BUTTON_PADDING;
+}
+
 static float hint_group_draw_at (bool align_right, float y, const ui_components_nextui_hint_t *hints, int count) {
-    float width = NEXTUI_BUTTON_MARGIN;
+    // Each hint gets its own pill; the group is laid out with a small gap
+    // between pills and anchored collectively to the chosen edge.
+    const float gap = 8;
+    float total = 0;
     for (int i = 0; i < count; i++) {
-        width += button_glyph_width(hints[i].button);
-        if (hints[i].label && hints[i].label[0]) {
-            width += NEXTUI_BUTTON_MARGIN;
-            width += ui_components_nextui_text_width(FNT_NEXTUI_SMALL, hints[i].label);
+        total += hint_pill_width(&hints[i]);
+        if (i < (count - 1)) {
+            total += gap;
         }
-        width += (i == (count - 1)) ? NEXTUI_BUTTON_PADDING : (NEXTUI_BUTTON_MARGIN * 2);
     }
 
-    float x = align_right ? (VISIBLE_AREA_X1 - width) : NEXTUI_LIST_X;
+    float x = align_right ? (VISIBLE_AREA_X1 - total) : NEXTUI_LIST_X;
 
-    ui_components_nextui_pill_draw(x, y, width, NEXTUI_PILL_HEIGHT, theme_accent_color());
-
-    float cursor = x + NEXTUI_BUTTON_MARGIN;
     for (int i = 0; i < count; i++) {
+        float width = hint_pill_width(&hints[i]);
+        ui_components_nextui_pill_draw(x, y, width, NEXTUI_PILL_HEIGHT, theme_accent_color());
+
+        float cursor = x + NEXTUI_BUTTON_MARGIN;
         ui_components_nextui_button_glyph_draw(cursor, y, hints[i].button);
         cursor += button_glyph_width(hints[i].button);
         if (hints[i].label && hints[i].label[0]) {
             cursor += NEXTUI_BUTTON_MARGIN;
-            float label_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, hints[i].label);
             ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_NEXTUI_HINT, cursor, y, 0, NEXTUI_PILL_HEIGHT, ALIGN_LEFT, hints[i].label);
-            cursor += label_w;
         }
-        cursor += (NEXTUI_BUTTON_MARGIN * 2);
+
+        x += width + gap;
     }
 
-    return width;
+    return total;
 }
 
 float ui_components_nextui_hint_group_draw (bool align_right, const ui_components_nextui_hint_t *hints, int count) {

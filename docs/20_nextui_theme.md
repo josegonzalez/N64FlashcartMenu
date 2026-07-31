@@ -90,7 +90,7 @@ Full-screen background images are supported in two ways:
 
 ### Settings
 
-With the NextUI theme active, pressing `Start` opens a full-screen settings list styled like a native NextUI pak: setting names on the left, values on the right, with the selected row highlighted by an accent pill. `Start` works from the browser as well as the History, Favorites and collections screens, and `B` returns to whichever screen Settings was opened from.
+With the NextUI theme active, pressing `Start` opens a full-screen settings list styled like a native NextUI pak: setting names on the left, values on the right, with the selected row highlighted by an accent pill. `Start` works from the browser as well as the History, Favorites and collections screens, and `B` returns to whichever screen Settings was opened from, keeping your place in the list.
 
 ![NextUI theme settings](images/nextui_settings.png)
 
@@ -131,7 +131,7 @@ sd:/Collections/01) Racing.ini
 sd:/Collections/Shooters.ini
 ```
 
-When the folder exists, a **Collections** entry appears at the root of the browser (after History and Favorites). Opening it lists the collections; opening a collection lists its games, with the highlighted game's box art shown like in the browser. `A` plays the highlighted game, `R` removes it from that collection, `B` goes back, and `Start` opens Settings from either screen.
+When the folder exists, a **Collections** entry appears at the root of the browser (after History and Favorites). Opening it lists the collections; opening a collection lists its games, with the highlighted game's box art shown like in the browser. `A` plays the highlighted game, `R` removes it from that collection after an `A`-confirm / `B`-cancel prompt (Favorites removal confirms the same way), `B` goes back, and `Start` opens Settings from either screen.
 
 Collection files use the same format as `sd:/menu/history.ini`, under a single `[collection]` section with up to 64 numbered entries:
 
@@ -159,7 +159,7 @@ sd:/Collections/.media/01) Racing.png
 
 ![NextUI theme load screen](images/nextui_loadscreen.png)
 
-Selecting a game opens the load screen, redesigned under the NextUI theme with the game's description as the main content. The screen shows the game's name as an accent-colored title (as on every NextUI screen) with the hint pills, then a hero band: up to three lines of description with a byline underneath (`developer - publisher - year`), and the game's box art on the right. When a game has more than one metadata image, `Left`/`Right` cycle through them and a hint appears under the art; when it has none, a bordered cartridge placeholder marks the spot. Below, an eight-row ledger pairs an icon with each fact: Players (one filled head per supported player), Save type, TV region, Expansion PAK, Rumble PAK, Transfer PAK, Datel Cheats and Patches. Rows whose value is `Not used`, `Off` or `Not required` render dimmed but stay visible. `A` plays, `B` returns to wherever the game was opened from, `R` opens the per-game options, and `Start` opens the extended info view.
+Selecting a game opens the load screen, redesigned under the NextUI theme with the game's description as the main content. The screen shows the game's name as an accent-colored title (as on every NextUI screen) with the hint pills, then a hero band: up to three lines of description with Developer, Publisher and Released rows underneath, and the game's box art on the right (loaded in the background so the screen opens instantly). When a game has more than one metadata image, `Left`/`Right` cycle through them and a hint appears under the art; when it has none, a bordered cartridge placeholder marks the spot. Below, an eight-row ledger pairs an icon with each fact: Players (one filled head per supported player), Save type, TV region, Expansion PAK, Rumble PAK, Transfer PAK, Datel Cheats and Patches. Rows whose value is `Not used`, `Off` or `Not required` render dimmed but stay visible. `A` plays, `B` returns to wherever the game was opened from, `R` opens the per-game options, and `Start` opens the extended info view.
 
 #### Where the data comes from
 

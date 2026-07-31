@@ -134,29 +134,15 @@ static int effective_players (menu_t *menu) {
     return menu->load.rom_info.meta.num_players;
 }
 
-static void format_byline (menu_t *menu, char *buffer, size_t size) {
-    const char *segments[3] = { effective_developer(menu), effective_publisher(menu), NULL };
-    char year[32] = "";
-    if (meta_string_set(menu->load.rom_info.meta.release_date)) {
-        snprintf(year, sizeof(year), "%s", menu->load.rom_info.meta.release_date);
-    } else if (menu->load.rom_info.db.release_year) {
-        snprintf(year, sizeof(year), "%u", menu->load.rom_info.db.release_year);
-    }
-    if (year[0]) {
-        segments[2] = year;
-    }
-
-    buffer[0] = '\0';
-    size_t used = 0;
-    for (int i = 0; i < 3; i++) {
-        if (!segments[i] || !segments[i][0]) {
-            continue;
-        }
-        used += snprintf(buffer + used, size - used, "%s%s", buffer[0] ? " - " : "", segments[i]);
-        if (used >= size) {
-            break;
-        }
-    }
+/** @brief One hero definition row: gray label left, value right-aligned to the description column. */
+static void hero_row_draw (float y, const char *label, const char *value) {
+    bool known = (value && value[0]);
+    ui_components_nextui_pill_text_draw(FNT_NEXTUI_TINY, STL_GRAY,
+        NEXTUI_LOAD_MARGIN, y, 0, NEXTUI_LOAD_LEDGER_ROW_H, ALIGN_LEFT, label);
+    const char *shown = known ? value : "-";
+    float value_w = ui_components_nextui_text_width(FNT_NEXTUI_TINY, shown);
+    ui_components_nextui_pill_text_draw(FNT_NEXTUI_TINY, known ? STL_DEFAULT : STL_GRAY,
+        NEXTUI_LOAD_MARGIN + NEXTUI_LOAD_DESC_W - value_w, y, 0, NEXTUI_LOAD_LEDGER_ROW_H, ALIGN_LEFT, shown);
 }
 
 static void scan_metadata_images(menu_t *menu) {
@@ -998,7 +984,52 @@ static void compute_advanced_homebrew_info (menu_t *menu) {
 /** @brief The view this ROM was opened from; B returns there. */
 static menu_mode_t load_origin_mode = MENU_MODE_BROWSER;
 
+/** @brief NextUI staged-load progress: 0 first frame, 1 image scan, 2 art, 3 done. */
+static int nextui_load_stage = 3;
+
+/**
+ * @brief Load the NextUI load screen's first image.
+ *
+ * Mirrors the classic init path: an image embedded in the ROM's metadata
+ * ZIP wins, and SD-card box art is the fallback when there is none or it
+ * fails to extract.
+ */
+static void nextui_load_initial_art (menu_t *menu) {
+    if (metadata_image_count > 0 && metadata_image_available[0] && metadata_image_embedded[0]) {
+        uint8_t *data = NULL;
+        size_t size = 0;
+        if (!is_memory_expanded()) {
+            ui_components_background_image_free_only();
+        }
+        if (rom_info_extract_metadata_image(&menu->load.rom_info, metadata_image_names[0], &data, &size)) {
+            // Low-memory consoles decode into the reserved background buffer.
+            boxart = !is_memory_expanded()
+                ? ui_components_boxart_init_mem_into(metadata_image_names[0], data, size,
+                    BOXART_WIDTH_MAX, BOXART_HEIGHT_MAX, ui_components_background_get_decode_buffer())
+                : ui_components_boxart_init_mem(metadata_image_names[0], data, size, BOXART_WIDTH_MAX, BOXART_HEIGHT_MAX);
+        }
+        if (boxart != NULL) {
+            return;
+        }
+        ui_components_background_reload();
+    }
+    boxart_sd_fallback_attempted = true;
+    boxart = ui_components_boxart_init(menu->storage_prefix, menu->load.rom_info.game_code, menu->load.rom_info.title, IMAGE_BOXART_FRONT);
+}
+
 static void process (menu_t *menu) {
+    if (theme_is_nextui() && nextui_load_stage < 3) {
+        // Stage the heavy I/O across the first frames: the screen renders
+        // right away and the image-scan plus art results land a frame or
+        // two later. The scan runs first since it decides the art source.
+        if (nextui_load_stage == 1) {
+            scan_metadata_images(menu);
+        } else if (nextui_load_stage == 2) {
+            nextui_load_initial_art(menu);
+        }
+        nextui_load_stage++;
+    }
+
     if (ui_components_context_menu_process(menu, &options_context_menu)) {
         return;
     }
@@ -1101,13 +1132,18 @@ static void draw_nextui_load (menu_t *menu) {
         .wrap = WRAP_WORD,
     }, FNT_NEXTUI_SMALL, NEXTUI_LOAD_MARGIN, NEXTUI_LOAD_HERO_Y, description, strlen(description));
 
-    char byline[192];
-    format_byline(menu, byline, sizeof(byline));
-    if (byline[0]) {
-        float byline_y = NEXTUI_LOAD_HERO_Y + (NEXTUI_LOAD_DESC_LINES * NEXTUI_LOAD_DESC_LINE_H) + NEXTUI_LOAD_BYLINE_GAP;
-        ui_components_nextui_pill_text_draw(FNT_NEXTUI_TINY, STL_GRAY,
-            NEXTUI_LOAD_MARGIN, byline_y, 0, NEXTUI_LOAD_LEDGER_ROW_H, ALIGN_LEFT, byline);
+    // Developer / Publisher / Released as a definition list under the
+    // description, mirroring the ledger's label/value style.
+    char year[32] = "";
+    if (meta_string_set(menu->load.rom_info.meta.release_date)) {
+        snprintf(year, sizeof(year), "%s", menu->load.rom_info.meta.release_date);
+    } else if (menu->load.rom_info.db.release_year) {
+        snprintf(year, sizeof(year), "%u", menu->load.rom_info.db.release_year);
     }
+    float hero_rows_y = NEXTUI_LOAD_HERO_Y + (NEXTUI_LOAD_DESC_LINES * NEXTUI_LOAD_DESC_LINE_H) + NEXTUI_LOAD_BYLINE_GAP;
+    hero_row_draw(hero_rows_y + (0 * NEXTUI_LOAD_LEDGER_ROW_H), "Developer", effective_developer(menu));
+    hero_row_draw(hero_rows_y + (1 * NEXTUI_LOAD_LEDGER_ROW_H), "Publisher", effective_publisher(menu));
+    hero_row_draw(hero_rows_y + (2 * NEXTUI_LOAD_LEDGER_ROW_H), "Released", year);
 
     // Art panel, letterboxed; bordered cartridge placeholder when no art.
     float art_x = NEXTUI_LOAD_ART_X;
@@ -1593,47 +1629,50 @@ void view_load_rom_init (menu_t *menu) {
     if (!menu->settings.rom_autoload_enabled) {
 #endif
         current_metadata_image_index = 0;
-        scan_metadata_images(menu);
-        if (metadata_image_count > 0 && metadata_image_available[0] && metadata_image_embedded[0]) {
-            uint8_t *data = NULL;
-            size_t size = 0;
-            if (!is_memory_expanded()) {
-                ui_components_background_image_free_only();
-            }
-            if (rom_info_extract_metadata_image(&menu->load.rom_info, metadata_image_names[0], &data, &size)) {
-                boxart = !is_memory_expanded()
-                    ? ui_components_boxart_init_mem_into(
-                        metadata_image_names[0], data, size,
-                        BOXART_WIDTH_MAX, BOXART_HEIGHT_MAX,
-                        ui_components_background_get_decode_buffer())
-                    : ui_components_boxart_init_mem(
-                        metadata_image_names[0], data, size,
-                        BOXART_WIDTH_MAX, BOXART_HEIGHT_MAX);
-            }
-            if (boxart == NULL) {
-                // The embedded entry passed the scan-time ZIP existence/size check but could
-                // not actually be extracted or decoded; fall back to SD-card artwork instead
-                // of leaving the ROM info screen without any boxart.
-                ui_components_background_reload();
+        if (theme_is_nextui()) {
+            // Defer the metadata image scan and the art load to the first
+            // frames (see the stage machine in process) so the screen
+            // appears immediately.
+            boxart = NULL;
+            nextui_load_stage = 0;
+        } else {
+            scan_metadata_images(menu);
+            if (metadata_image_count > 0 && metadata_image_available[0] && metadata_image_embedded[0]) {
+                uint8_t *data = NULL;
+                size_t size = 0;
+                if (!is_memory_expanded()) {
+                    ui_components_background_image_free_only();
+                }
+                if (rom_info_extract_metadata_image(&menu->load.rom_info, metadata_image_names[0], &data, &size)) {
+                    boxart = !is_memory_expanded()
+                        ? ui_components_boxart_init_mem_into(
+                            metadata_image_names[0], data, size,
+                            BOXART_WIDTH_MAX, BOXART_HEIGHT_MAX,
+                            ui_components_background_get_decode_buffer())
+                        : ui_components_boxart_init_mem(
+                            metadata_image_names[0], data, size,
+                            BOXART_WIDTH_MAX, BOXART_HEIGHT_MAX);
+                }
+                if (boxart == NULL) {
+                    // The embedded entry passed the scan-time ZIP existence/size check but could
+                    // not actually be extracted or decoded; fall back to SD-card artwork instead
+                    // of leaving the ROM info screen without any boxart.
+                    ui_components_background_reload();
+                    boxart_sd_fallback_attempted = true;
+                    boxart = ui_components_boxart_init(
+                        menu->storage_prefix, menu->load.rom_info.game_code,
+                        menu->load.rom_info.title, IMAGE_BOXART_FRONT
+                    );
+                }
+            } else {
                 boxart_sd_fallback_attempted = true;
                 boxart = ui_components_boxart_init(
                     menu->storage_prefix, menu->load.rom_info.game_code,
                     menu->load.rom_info.title, IMAGE_BOXART_FRONT
                 );
             }
-        } else {
-            boxart_sd_fallback_attempted = true;
-            boxart = ui_components_boxart_init(
-                menu->storage_prefix, menu->load.rom_info.game_code,
-                menu->load.rom_info.title, IMAGE_BOXART_FRONT
-            );
         }
         ui_components_context_menu_init(&options_context_menu);
-        if (theme_is_nextui()) {
-            // The cycle hint and Left/Right gating need the availability scan
-            // up front; the classic theme keeps its lazy scan on first press.
-            scan_metadata_images(menu);
-        }
 #ifdef FEATURE_AUTOLOAD_ROM_ENABLED
     }
 #endif
