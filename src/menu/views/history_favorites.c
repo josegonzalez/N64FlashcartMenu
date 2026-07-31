@@ -329,7 +329,7 @@ static void draw_nextui(menu_t *menu, surface_t *display) {
     if (is_collection) {
         title = menu->collection.title ? menu->collection.title : "Collection";
     }
-    ui_components_nextui_title_pill_draw(false, title);
+    ui_components_nextui_title_draw(NEXTUI_TITLE_MAX_WIDTH, title);
 
     int list_y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + NEXTUI_BUTTON_MARGIN;
     int visible_rows = (NEXTUI_HINT_Y - NEXTUI_BUTTON_MARGIN - list_y) / NEXTUI_PILL_HEIGHT;

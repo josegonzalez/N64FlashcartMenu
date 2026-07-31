@@ -45,7 +45,7 @@ static void draw (menu_t *menu, surface_t *d) {
 
     if (theme_is_nextui()) {
         ui_components_layout_draw();
-        ui_components_nextui_title_pill_draw(false, "Menu Information");
+        ui_components_nextui_title_draw(0, "Menu Information");
 
         ui_components_nextui_body_text_draw(
             FNT_NEXTUI_TINY,

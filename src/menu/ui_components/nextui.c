@@ -191,16 +191,25 @@ float ui_components_nextui_hint_group_draw_top (bool align_right, const ui_compo
     return hint_group_draw_at(align_right, VISIBLE_AREA_Y0, hints, count);
 }
 
-float ui_components_nextui_title_pill_draw (bool align_right, const char *text) {
-    float text_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, text);
-    float width = text_w + (NEXTUI_BUTTON_PADDING * 2);
-    float x = align_right ? (VISIBLE_AREA_X1 - width) : NEXTUI_LIST_X;
-    float y = VISIBLE_AREA_Y0;
+float ui_components_nextui_title_draw (float max_width, const char *text) {
+    if (max_width <= 0) {
+        max_width = VISIBLE_AREA_WIDTH;
+    }
 
-    ui_components_nextui_pill_draw(x, y, width, NEXTUI_PILL_HEIGHT, theme_accent_color());
-    ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_NEXTUI_HINT, x + NEXTUI_BUTTON_PADDING, y, 0, NEXTUI_PILL_HEIGHT, ALIGN_LEFT, text);
+    // The 32px face needs vertical slack: a box the height of the 40px hint
+    // pills drops the text entirely (the paragraph bbox exceeds the box), so
+    // the box gets extra height and a nudge to center against the pills.
+    rdpq_text_printn(&(rdpq_textparms_t) {
+        .style_id = STL_NEXTUI_ACCENT,
+        .width = max_width,
+        .height = NEXTUI_PILL_HEIGHT + 16,
+        .align = ALIGN_LEFT,
+        .valign = VALIGN_CENTER,
+        .wrap = WRAP_ELLIPSES,
+    }, FNT_NEXTUI_LARGE, NEXTUI_LIST_X, VISIBLE_AREA_Y0 - 8, text, strlen(text));
 
-    return width;
+    float text_w = ui_components_nextui_text_width(FNT_NEXTUI_LARGE, text);
+    return (text_w < max_width) ? text_w : max_width;
 }
 
 void ui_components_nextui_body_text_draw (menu_font_type_t font, char *fmt, ...) {

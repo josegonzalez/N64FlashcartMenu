@@ -37,7 +37,8 @@ typedef enum {
     STL_GRAY,        /**< Gray font style */
     STL_BLACK,       /**< Black font style (text on light pills) */
     STL_NEXTUI_GLYPH, /**< Button glyph letters; registered on NextUI fonts only */
-    STL_NEXTUI_HINT,  /**< Hint and title text; registered on NextUI fonts only */
+    STL_NEXTUI_HINT,  /**< Hint pill text; registered on NextUI fonts only */
+    STL_NEXTUI_ACCENT, /**< Accent-colored screen titles; NextUI fonts only */
 } menu_font_style_t;
 
 /**

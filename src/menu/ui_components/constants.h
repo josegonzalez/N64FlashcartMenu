@@ -413,6 +413,9 @@
 /** @brief Muted gray for dimmed load screen rows (matches STL_GRAY text). */
 #define NEXTUI_MUTED_COLOR              RGBA32(0xA0, 0xA0, 0xA0, 0xFF)
 
+/** @brief Title width cap on screens with a top-right hint pill. */
+#define NEXTUI_TITLE_MAX_WIDTH          (VISIBLE_AREA_WIDTH - 250)
+
 // NextUI load screen bands (from the design handoff: 2x of a 320x240 grid,
 // 32px safe margin on every side, so the content spans x 32..608, y 32..448).
 /** @brief Load screen safe-area margin on all sides. */
