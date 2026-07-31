@@ -410,6 +410,52 @@
 /** @brief Lighter background dim overlay used by the NextUI theme. */
 #define NEXTUI_BACKGROUND_OVERLAY_COLOR RGBA32(0x00, 0x00, 0x00, 0x60)
 
+/** @brief Muted gray for dimmed load screen rows (matches STL_GRAY text). */
+#define NEXTUI_MUTED_COLOR              RGBA32(0xA0, 0xA0, 0xA0, 0xFF)
+
+// NextUI load screen bands (from the design handoff: 2x of a 320x240 grid,
+// 32px safe margin on every side, so the content spans x 32..608, y 32..448).
+/** @brief Load screen safe-area margin on all sides. */
+#define NEXTUI_LOAD_MARGIN              (32)
+/** @brief Load screen hero band top (description + art). */
+#define NEXTUI_LOAD_HERO_Y              (92)
+/** @brief Load screen description column width. */
+#define NEXTUI_LOAD_DESC_W              (336)
+/** @brief Load screen description line count cap. */
+#define NEXTUI_LOAD_DESC_LINES          (3)
+/** @brief Load screen description line height. */
+#define NEXTUI_LOAD_DESC_LINE_H         (28)
+/** @brief Gap between the description box and the byline. */
+#define NEXTUI_LOAD_BYLINE_GAP          (14)
+/** @brief Load screen art panel left edge. */
+#define NEXTUI_LOAD_ART_X               (392)
+/** @brief Load screen art panel width. */
+#define NEXTUI_LOAD_ART_W               (216)
+/** @brief Load screen art panel height. */
+#define NEXTUI_LOAD_ART_H               (153)
+/** @brief Load screen ledger band top. */
+#define NEXTUI_LOAD_LEDGER_Y            (289)
+/** @brief Load screen ledger second column left edge. */
+#define NEXTUI_LOAD_LEDGER_COL2_X       (332)
+/** @brief Load screen ledger column width. */
+#define NEXTUI_LOAD_LEDGER_COL_W        (276)
+/** @brief Load screen ledger row pitch. */
+#define NEXTUI_LOAD_LEDGER_ROW_H        (24)
+/** @brief Load screen ledger icon size. */
+#define NEXTUI_LOAD_ICON_SIZE           (24)
+/** @brief Gap between a ledger icon and its label. */
+#define NEXTUI_LOAD_ICON_GAP            (8)
+/** @brief Player icon draw size in the Players value. */
+#define NEXTUI_LOAD_PLAYER_ICON_SIZE    (20)
+/** @brief Gap between repeated player icons. */
+#define NEXTUI_LOAD_PLAYER_ICON_GAP     (2)
+/** @brief Cartridge placeholder icon size in the no-art variant. */
+#define NEXTUI_LOAD_PLACEHOLDER_ICON    (72)
+/** @brief Gap between the placeholder icon and the NO IMAGE caption. */
+#define NEXTUI_LOAD_PLACEHOLDER_GAP     (10)
+/** @brief Border thickness of the no-art placeholder box. */
+#define NEXTUI_LOAD_PLACEHOLDER_BORDER  (2)
+
 /** @} */
 
 #endif /* COMPONENTS_CONSTANTS_H__ */

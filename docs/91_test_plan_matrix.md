@@ -121,6 +121,10 @@ This matrix verifies that the menu displays correctly at boot and when launching
 - [ ] Collections: "Add to collection" in the browser options menu (dedupe, full-collection error)
 - [ ] Box art for the highlighted item in History and Favorites
 - [ ] Up/Down wrap at the list edges in Collections, collection contents, History and Favorites (classic still clamps)
+- [ ] Load screen: description hero (3-line hard cut), byline, icon ledger with dimmed rows, player-count icons
+- [ ] Load screen: game database values with `metadata.ini` overrides (players, publisher, description)
+- [ ] Load screen: box art panel, Left/Right image cycling with hint only when 2+ images, NO IMAGE placeholder
+- [ ] Load screen: classic theme layout unchanged
 - [ ] Menu Colors: per-slot RGB editing applies live without a reboot
 - [ ] Menu Colors: built-in palette selection recolors text, chrome and background together
 - [ ] Menu Colors: `sd:/menu/palettes/*.txt` palettes appear in the picker and apply

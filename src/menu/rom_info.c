@@ -15,6 +15,7 @@
 #include "ini_parser.h"
 
 #include "boot/cic.h"
+#include "rom_game_db.h"
 #include "rom_info.h"
 #include "utils/fs.h"
 
@@ -719,6 +720,28 @@ static rom_tv_type_t determine_tv_type (rom_destination_type_t rom_destination_c
         }
 }
 
+/**
+ * @brief Look up the generated game database by the 3-char game code stem.
+ *
+ * The table in rom_game_db.c is sorted by id, so a binary search suffices.
+ */
+static const rom_game_db_entry_t *rom_game_db_lookup (const char *game_code) {
+    int low = 0;
+    int high = rom_game_db_count - 1;
+    while (low <= high) {
+        int mid = (low + high) / 2;
+        int cmp = strncmp(game_code, rom_game_db[mid].id, 3);
+        if (cmp == 0) {
+            return &rom_game_db[mid];
+        } else if (cmp < 0) {
+            high = mid - 1;
+        } else {
+            low = mid + 1;
+        }
+    }
+    return NULL;
+}
+
 static void extract_rom_info (match_t *match, rom_header_t *rom_header, rom_info_t *rom_info) {
     rom_info->cic_type = detect_cic_type(rom_header->ipl3);
     rom_info->features.region_free = false;
@@ -786,6 +809,21 @@ static void extract_rom_info (match_t *match, rom_header_t *rom_header, rom_info
     rom_info->meta.num_players = 1;
     rom_info->meta.short_description = strdup("");
     rom_info->meta.size_limit_exceeded = false;
+    rom_info->meta.publisher = strdup("Not specified");
+
+    rom_info->db.players = 0;
+    rom_info->db.release_year = 0;
+    rom_info->db.developer = NULL;
+    rom_info->db.publisher = NULL;
+    rom_info->db.description = NULL;
+    const rom_game_db_entry_t *db_entry = rom_game_db_lookup(rom_info->game_code);
+    if (db_entry) {
+        rom_info->db.players = db_entry->players;
+        rom_info->db.release_year = db_entry->release_year;
+        rom_info->db.developer = db_entry->developer;
+        rom_info->db.publisher = db_entry->publisher;
+        rom_info->db.description = db_entry->description;
+    }
 
     rom_info->settings.cheats_enabled = false;
     rom_info->settings.patches_enabled = false;
@@ -1006,6 +1044,7 @@ static bool load_metadata_from_zip_file (const char *zip_path, rom_info_t *rom_i
         ok &= replace_owned_string(&rom_info->meta.short_description, ini_get_string(meta_ini, "meta", "short-desc",   ""));
         ok &= replace_owned_string(&rom_info->meta.long_description_fn, ini_get_string(meta_ini, "meta", "long-desc", ""));
         ok &= load_meta_art_fields(meta_ini, rom_info);
+        ok &= replace_owned_string(&rom_info->meta.publisher,         ini_get_string(meta_ini, "meta", "publisher",    "Not specified"));
         ini_free(meta_ini);
         success = ok;
         if (ok) {
@@ -1160,6 +1199,7 @@ static bool load_rom_meta_from_embedded_zip (const char *rom_path, rom_header_t 
         ok &= replace_owned_string(&rom_info->meta.short_description, ini_get_string(meta_ini, "meta", "short-desc",   ""));
         ok &= replace_owned_string(&rom_info->meta.long_description_fn, ini_get_string(meta_ini, "meta", "long-desc", ""));
         ok &= load_meta_art_fields(meta_ini, rom_info);
+        ok &= replace_owned_string(&rom_info->meta.publisher,         ini_get_string(meta_ini, "meta", "publisher",    "Not specified"));
         ini_free(meta_ini);
         success = ok;
         if (ok) {
@@ -1200,8 +1240,18 @@ static void load_rom_meta_from_file (path_t *path, rom_info_t *rom_info) {
         // game code (or homebrew title), matching how boxart/metadata images are resolved.
         // FIXME: should use menu->storage_prefix, but this function doesn't have access to
         // menu_t; "sd:/" matches the storage prefix used for SD-card-backed flashcarts.
+        // Derive the storage prefix from the ROM's own path so the fallback
+        // works on any storage root (the emulator's storage lives at rom:/).
+        char storage_prefix[16] = "sd:/";
+        const char *rom_path_str = path_get(path);
+        const char *prefix_end = strstr(rom_path_str, ":/");
+        if (prefix_end && ((size_t) (prefix_end - rom_path_str) + 2) < sizeof(storage_prefix)) {
+            size_t prefix_len = (size_t) (prefix_end - rom_path_str) + 2;
+            memcpy(storage_prefix, rom_path_str, prefix_len);
+            storage_prefix[prefix_len] = '\0';
+        }
         path_t *fallback_meta_path = rom_info_resolve_metadata_directory(
-            "sd:/", METADATA_BASE_DIRECTORY, rom_info->game_code, rom_info->title, NULL);
+            storage_prefix, METADATA_BASE_DIRECTORY, rom_info->game_code, rom_info->title, NULL);
 
         path_push(fallback_meta_path, "metadata.ini");
         debugf("[META] load_rom_meta_from_file: trying fallback path '%s'\n", path_get(fallback_meta_path));
@@ -1225,6 +1275,7 @@ static void load_rom_meta_from_file (path_t *path, rom_info_t *rom_info) {
         ok &= replace_owned_string(&rom_info->meta.short_description, ini_get_string(rom_meta_ini, "meta", "short-desc",   ""));
         ok &= replace_owned_string(&rom_info->meta.long_description_fn, ini_get_string(rom_meta_ini, "meta", "long-desc", ""));
         ok &= load_meta_art_fields(rom_meta_ini, rom_info);
+        ok &= replace_owned_string(&rom_info->meta.publisher,         ini_get_string(rom_meta_ini, "meta", "publisher",    "Not specified"));
         ini_free(rom_meta_ini);
         if (ok) {
             debugf("[META] Loaded from INI file: name='%s', author='%s'\n", rom_info->meta.name, rom_info->meta.author);
@@ -1550,6 +1601,10 @@ void rom_info_free_meta(rom_info_t *rom_info) {
         rom_info->meta.screenshots[i] = NULL;
     }
     rom_info->meta.screenshot_count = 0;
+    if (rom_info->meta.publisher) {
+        free(rom_info->meta.publisher);
+        rom_info->meta.publisher = NULL;
+    }
 }
 
 static void load_rom_config_from_file (path_t *path, rom_info_t *rom_info) {
