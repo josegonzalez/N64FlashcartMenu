@@ -21,6 +21,9 @@ static int selected_item = -1;
 static bookkeeping_item_t *item_list;
 static uint16_t item_max = 0;
 
+// Pending R-removal awaiting A-confirm / B-cancel (NextUI theme only).
+static bool remove_pending = false;
+
 // Cleaned names shown by the NextUI theme, mirroring the browser: extension
 // and trailing tags hidden, with colliding entries falling back to their
 // full filename. Sized for the largest context (collections).
@@ -194,8 +197,25 @@ static void item_move_page (int direction) {
 }
 
 static void process(menu_t *menu) {
+    if (remove_pending) {
+        if (menu->actions.enter) {
+            if (tab_context == BOOKKEEPING_TAB_CONTEXT_FAVORITE) {
+                bookkeeping_favorite_remove(&menu->bookkeeping, selected_item);
+            } else if (tab_context == BOOKKEEPING_TAB_CONTEXT_COLLECTION) {
+                collections_item_remove(menu->storage_prefix, menu->collection.filename, menu->collection.items, selected_item);
+            }
+            item_reset_selected(menu);
+            remove_pending = false;
+            sound_play_effect(SFX_SETTING);
+        } else if (menu->actions.back) {
+            remove_pending = false;
+            sound_play_effect(SFX_EXIT);
+        }
+        return;
+    }
+
     if(menu->actions.go_down) {
-        item_move_next();   
+        item_move_next();
     } else if(menu->actions.go_up) {
         item_move_previous();
     } else if(menu->actions.enter && selected_item != -1) {
@@ -245,12 +265,17 @@ static void process(menu_t *menu) {
         menu->next_mode = MENU_MODE_SETTINGS_EDITOR;
         sound_play_effect(SFX_SETTING);
     }else if(tab_context == BOOKKEEPING_TAB_CONTEXT_FAVORITE && menu->actions.options && selected_item != -1) {
-        bookkeeping_favorite_remove(&menu->bookkeeping, selected_item);
-        item_reset_selected(menu);
-        sound_play_effect(SFX_SETTING);
+        if (theme_is_nextui()) {
+            remove_pending = true;
+            sound_play_effect(SFX_SETTING);
+        } else {
+            bookkeeping_favorite_remove(&menu->bookkeeping, selected_item);
+            item_reset_selected(menu);
+            sound_play_effect(SFX_SETTING);
+        }
     } else if(tab_context == BOOKKEEPING_TAB_CONTEXT_COLLECTION && menu->actions.options && selected_item != -1) {
-        collections_item_remove(menu->storage_prefix, menu->collection.filename, menu->collection.items, selected_item);
-        item_reset_selected(menu);
+        // The collection contents view is NextUI-only; removal always confirms.
+        remove_pending = true;
         sound_play_effect(SFX_SETTING);
     }
 
@@ -436,6 +461,17 @@ static void draw_nextui(menu_t *menu, surface_t *display) {
         }, 1);
     }
 
+    if (remove_pending && selected_item != -1) {
+        const char *name = display_names[selected_item]
+            ? display_names[selected_item]
+            : path_last_get(item_list[selected_item].primary_path);
+        ui_components_messagebox_draw(
+            "Remove %s\nfrom %s?\n\nA: Remove\nB: Cancel",
+            name,
+            (tab_context == BOOKKEEPING_TAB_CONTEXT_FAVORITE) ? "Favorites" : "this collection"
+        );
+    }
+
     rdpq_detach_show();
 }
 
@@ -493,7 +529,8 @@ static void draw(menu_t *menu, surface_t *display) {
  */
 static bool returning_from_load (menu_t *menu, bookkeeping_tab_context_t context) {
     return tab_context == context &&
-        (menu->previous_mode == MENU_MODE_LOAD_ROM || menu->previous_mode == MENU_MODE_LOAD_DISK) &&
+        (menu->previous_mode == MENU_MODE_LOAD_ROM || menu->previous_mode == MENU_MODE_LOAD_DISK ||
+         menu->previous_mode == MENU_MODE_SETTINGS_EDITOR) &&
         selected_item >= 0 && selected_item < item_max &&
         item_list[selected_item].bookkeeping_type != BOOKKEEPING_TYPE_EMPTY;
 }
@@ -508,6 +545,7 @@ void view_favorite_init (menu_t *menu) {
     if (!keep_selection) {
         item_reset_selected(menu);
     }
+    remove_pending = false;
 }
 
 void view_favorite_display (menu_t *menu, surface_t *display) {
@@ -525,6 +563,7 @@ void view_history_init (menu_t *menu) {
     if (!keep_selection) {
         item_reset_selected(menu);
     }
+    remove_pending = false;
 }
 
 void view_history_display (menu_t *menu, surface_t *display) {
@@ -542,6 +581,7 @@ void view_collection_init (menu_t *menu) {
     if (!keep_selection) {
         item_reset_selected(menu);
     }
+    remove_pending = false;
 }
 
 void view_collection_display (menu_t *menu, surface_t *display) {
