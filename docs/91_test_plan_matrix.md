@@ -134,6 +134,7 @@ This matrix verifies that the menu displays correctly at boot and when launching
 - [ ] Menu Colors: built-in palette selection recolors text, chrome and background together
 - [ ] Menu Colors: `sd:/menu/palettes/*.txt` palettes appear in the picker and apply
 - [ ] Menu Colors: `R` resets the seven colors to NextUI stock without touching other settings
+- [ ] Palette picker: live full-screen preview follows the highlight; B restores prior colors, A persists
 - [ ] Marquee scrolling of long selected names
 - [ ] Settings tree navigation (B returns to settings from RTC/info screens)
 - [ ] Show Only Supported Files filter (both themes)

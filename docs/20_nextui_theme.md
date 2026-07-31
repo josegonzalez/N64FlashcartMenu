@@ -29,7 +29,7 @@ The theme's colors follow NextUI's seven configurable slots, defaulting to NextU
 | Hint Text | Hint pill text |
 | Background | Screen background when no image is set |
 
-Open **Start** -> **Menu Colors** to change them. The **Palette** row picks from the palettes built into the menu (all 18 of NextUI's stock palettes, including the Catppuccin family) plus any found on the SD card; selecting a color row opens an editor where `Left`/`Right` pick the R/G/B channel, `Up`/`Down` adjust it (`C-Up`/`C-Down` in bigger steps), `A` saves and `B` cancels. Changes apply immediately, no reboot needed, and `R` in Menu Colors resets the colors to NextUI stock.
+Open **Start** -> **Menu Colors** to change them. The **Palette** row picks from the palettes built into the menu (all 18 of NextUI's stock palettes, including the Catppuccin family) plus any found on the SD card; selecting a color row opens an editor where `Left`/`Right` pick the R/G/B channel, `Up`/`Down` adjust it (`C-Up`/`C-Down` in bigger steps), `A` saves and `B` cancels. Changes apply immediately, no reboot needed, and `R` in Menu Colors resets the colors to NextUI stock. The palette picker is a live preview: the whole screen re-renders in the highlighted palette as you move through the list, and a miniature mock screen on the right shows every color slot in its real role (selection pill, titles, list text, hints, background). `A` applies the highlighted palette; `B` restores the colors you came in with.
 
 Custom palettes go in `sd:/menu/palettes/` as `.txt` files in NextUI's palette format, so palettes made for NextUI devices drop straight in:
 
