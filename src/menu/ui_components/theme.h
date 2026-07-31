@@ -51,6 +51,10 @@ bool theme_is_nextui (void);
 /** @brief Get the accent color used by NextUI chrome pills. */
 color_t theme_accent_color (void);
 
+/** @brief Whether screen titles draw on a pill (palette-driven, for
+ *         accents that blend into the background). */
+bool theme_title_pill (void);
+
 /** @brief Get one of the seven configurable NextUI theme colors. */
 color_t theme_color (theme_color_slot_t slot);
 

@@ -215,20 +215,41 @@ float ui_components_nextui_title_draw (float max_width, const char *text) {
         max_width = VISIBLE_AREA_WIDTH;
     }
 
+    // Palettes whose accent blends into the background can opt into a pill
+    // behind the title. The text box shrinks by the pill padding so the
+    // pill never grows past the caller's cap.
+    bool pill = theme_title_pill();
+    float text_x = NEXTUI_LIST_X;
+    float text_max = max_width;
+    if (pill) {
+        text_max = max_width - (NEXTUI_BUTTON_PADDING * 2);
+        text_x = NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING;
+
+        float text_w = ui_components_nextui_text_width(FNT_NEXTUI_LARGE, text);
+        if (text_w > text_max) {
+            text_w = text_max;
+        }
+        ui_components_nextui_pill_draw(NEXTUI_LIST_X, VISIBLE_AREA_Y0,
+            text_w + (NEXTUI_BUTTON_PADDING * 2), NEXTUI_PILL_HEIGHT, theme_color(THEME_COLOR_MAIN));
+    }
+
     // The 32px face needs vertical slack: a box the height of the 40px hint
     // pills drops the text entirely (the paragraph bbox exceeds the box), so
     // the box gets extra height and a nudge to center against the pills.
     rdpq_text_printn(&(rdpq_textparms_t) {
         .style_id = STL_NEXTUI_ACCENT,
-        .width = max_width,
+        .width = text_max,
         .height = NEXTUI_PILL_HEIGHT + 16,
         .align = ALIGN_LEFT,
         .valign = VALIGN_CENTER,
         .wrap = WRAP_ELLIPSES,
-    }, FNT_NEXTUI_LARGE, NEXTUI_LIST_X, VISIBLE_AREA_Y0 - 8, text, strlen(text));
+    }, FNT_NEXTUI_LARGE, text_x, VISIBLE_AREA_Y0 - 8, text, strlen(text));
 
     float text_w = ui_components_nextui_text_width(FNT_NEXTUI_LARGE, text);
-    return (text_w < max_width) ? text_w : max_width;
+    if (text_w > text_max) {
+        text_w = text_max;
+    }
+    return pill ? (text_w + (NEXTUI_BUTTON_PADDING * 2)) : text_w;
 }
 
 void ui_components_nextui_body_text_draw (menu_font_type_t font, char *fmt, ...) {
