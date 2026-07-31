@@ -83,10 +83,14 @@ shot() {
     fi
 }
 
+# Input/Defocus defaults to Pause, which stops emulation whenever the ares
+# window is unfocused: injected presses then pile up in the (paused) inject
+# word and merge into one. Allow keeps the core running in the background.
 open -n "${ARES_APP}" --args \
     --system "Nintendo 64" \
     --setting NCI/Enabled=true \
     --setting NCI/Port="${NCI_PORT}" \
+    --setting Input/Defocus=Allow \
     "${ROM}"
 
 sleep 12
