@@ -5,9 +5,10 @@
  *
  * Lists the palettes embedded in the ROM and any found in
  * `sd:/menu/palettes`. The whole screen live-previews the highlighted
- * palette (the theme is re-baked as the highlight moves), and a miniature
- * mock screen on the right exercises all seven color slots. `A` applies
- * and persists; `B` restores the colors from before the picker opened.
+ * palette (the theme is re-baked as the highlight moves, and the
+ * background renders as the palette's flat background color), with a
+ * compact strip of the seven colors on the right. `A` applies and
+ * persists; `B` restores the colors from before the picker opened.
  */
 
 #include "../fonts.h"
@@ -17,9 +18,8 @@
 #include "../ui_components/theme.h"
 #include "views.h"
 
-#define PREVIEW_CARD_WIDTH    (250)
-#define PREVIEW_CARD_PADDING  (16)
-#define PREVIEW_ROW_HEIGHT    (28)
+#define PREVIEW_SWATCH_SIZE   (36)
+#define PREVIEW_SWATCH_GAP    (8)
 #define PREVIEW_FRAME_COLOR   RGBA32(0x60, 0x60, 0x60, 0xFF)
 
 static nextui_palette_t palettes[NEXTUI_PALETTES_MAX];
@@ -117,76 +117,46 @@ static void process (menu_t *menu) {
     }
 }
 
-/**
- * @brief A miniature mock screen exercising every color slot of the
- *        highlighted palette: backdrop (c7), heading (c2), selection pill
- *        and its text (c1, c5), list text (c4), and a hint pill with a
- *        button circle (c2 pill, c1 circle, c3 letter, c6 label).
- */
-static void preview_card_draw (void) {
-    float x1 = VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING;
-    float x0 = x1 - PREVIEW_CARD_WIDTH;
-    float y0 = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + (NEXTUI_BUTTON_MARGIN * 3);
-    float content_h = PREVIEW_CARD_PADDING + PREVIEW_ROW_HEIGHT + 6
-        + (3 * PREVIEW_ROW_HEIGHT) + 14 + NEXTUI_PILL_HEIGHT + PREVIEW_CARD_PADDING;
-    float y1 = y0 + content_h;
+/** @brief Vertical strip previewing the highlighted palette's seven colors. */
+static void preview_draw (const nextui_palette_t *palette) {
+    float x = VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING - PREVIEW_SWATCH_SIZE;
+    float total = (7 * PREVIEW_SWATCH_SIZE) + (6 * PREVIEW_SWATCH_GAP);
+    float y = DISPLAY_CENTER_Y - (total / 2);
 
-    // A neutral frame keeps the card visible when the backdrop color
-    // matches whatever is behind it.
-    ui_components_nextui_panel_draw(x0 - 2, y0 - 2, x1 + 2, y1 + 2, PREVIEW_FRAME_COLOR);
-    ui_components_nextui_panel_draw(x0, y0, x1, y1, theme_color(THEME_COLOR_BACKGROUND));
+    ui_components_nextui_panel_draw(
+        x - PREVIEW_SWATCH_GAP, y - PREVIEW_SWATCH_GAP,
+        x + PREVIEW_SWATCH_SIZE + PREVIEW_SWATCH_GAP, y + total + PREVIEW_SWATCH_GAP,
+        PREVIEW_FRAME_COLOR
+    );
 
-    float cx = x0 + PREVIEW_CARD_PADDING;
-    float cy = y0 + PREVIEW_CARD_PADDING;
-
-    // The 20px face needs a box taller than the mini rows or the text is
-    // dropped by the paragraph bound (same trap as the screen titles).
-    ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_NEXTUI_ACCENT,
-        cx, cy, 0, PREVIEW_ROW_HEIGHT + 6, ALIGN_LEFT, "Library");
-    cy += PREVIEW_ROW_HEIGHT + 6;
-
-    const char *selected_name = "Selected game";
-    float selected_w = ui_components_nextui_text_width(FNT_NEXTUI_TINY, selected_name);
-    ui_components_nextui_pill_draw(cx, cy, selected_w + (NEXTUI_BUTTON_MARGIN * 2),
-        PREVIEW_ROW_HEIGHT, theme_color(THEME_COLOR_MAIN));
-    ui_components_nextui_pill_text_draw(FNT_NEXTUI_TINY, STL_BLACK,
-        cx + NEXTUI_BUTTON_MARGIN, cy, 0, PREVIEW_ROW_HEIGHT, ALIGN_LEFT, selected_name);
-    cy += PREVIEW_ROW_HEIGHT;
-
-    ui_components_nextui_pill_text_draw(FNT_NEXTUI_TINY, STL_DEFAULT,
-        cx + NEXTUI_BUTTON_MARGIN, cy, 0, PREVIEW_ROW_HEIGHT, ALIGN_LEFT, "Another game");
-    cy += PREVIEW_ROW_HEIGHT;
-    ui_components_nextui_pill_text_draw(FNT_NEXTUI_TINY, STL_DEFAULT,
-        cx + NEXTUI_BUTTON_MARGIN, cy, 0, PREVIEW_ROW_HEIGHT, ALIGN_LEFT, "A third game");
-    cy += PREVIEW_ROW_HEIGHT + 14;
-
-    const char *hint_label = "PLAY";
-    float label_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, hint_label);
-    float hint_w = NEXTUI_BUTTON_MARGIN + NEXTUI_BUTTON_SIZE + NEXTUI_BUTTON_MARGIN
-        + label_w + NEXTUI_BUTTON_PADDING;
-    ui_components_nextui_pill_draw(cx, cy, hint_w, NEXTUI_PILL_HEIGHT, theme_accent_color());
-    ui_components_nextui_button_glyph_draw(cx + NEXTUI_BUTTON_MARGIN, cy, "A");
-    ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_NEXTUI_HINT,
-        cx + NEXTUI_BUTTON_MARGIN + NEXTUI_BUTTON_SIZE + NEXTUI_BUTTON_MARGIN, cy,
-        0, NEXTUI_PILL_HEIGHT, ALIGN_LEFT, hint_label);
+    for (int i = 0; i < 7; i++) {
+        color_t color;
+        if (!theme_parse_hex_color(palette->colors[i], &color)) {
+            continue;
+        }
+        float swatch_y = y + (i * (PREVIEW_SWATCH_SIZE + PREVIEW_SWATCH_GAP));
+        ui_components_nextui_panel_draw(x, swatch_y, x + PREVIEW_SWATCH_SIZE, swatch_y + PREVIEW_SWATCH_SIZE, color);
+    }
 }
 
 static void draw (menu_t *menu, surface_t *display) {
     rdpq_attach(display, NULL);
 
-    ui_components_background_draw();
-
     if (!theme_is_nextui()) {
+        ui_components_background_draw();
         rdpq_detach_show();
         return;
     }
+
+    // A flat clear in the previewed background color (never the background
+    // image) so the Background slot is always visible on this screen.
+    rdpq_clear(theme_color(THEME_COLOR_BACKGROUND));
 
     ui_components_nextui_title_draw(0, "Palettes");
 
     int list_y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + NEXTUI_BUTTON_MARGIN;
     int visible_rows = (NEXTUI_HINT_Y - NEXTUI_BUTTON_MARGIN - list_y) / NEXTUI_SETTINGS_ROW_HEIGHT;
-    float card_x0 = VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING - PREVIEW_CARD_WIDTH;
-    float available_width = (card_x0 - NEXTUI_BUTTON_MARGIN) - (NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING);
+    float available_width = VISIBLE_AREA_WIDTH - (NEXTUI_BUTTON_PADDING * 4) - PREVIEW_SWATCH_SIZE - (PREVIEW_SWATCH_GAP * 2);
 
     if (palettes_count == 0) {
         ui_components_nextui_pill_text_draw(
@@ -244,7 +214,7 @@ static void draw (menu_t *menu, surface_t *display) {
     }
 
     if (selected != -1) {
-        preview_card_draw();
+        preview_draw(&palettes[selected]);
     }
 
     if (selected != -1) {
