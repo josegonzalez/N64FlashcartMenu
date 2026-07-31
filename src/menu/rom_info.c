@@ -14,6 +14,7 @@
 #include "ini_parser.h"
 
 #include "boot/cic.h"
+#include "rom_game_db.h"
 #include "rom_info.h"
 #include "utils/fs.h"
 
@@ -712,6 +713,28 @@ static rom_tv_type_t determine_tv_type (rom_destination_type_t rom_destination_c
         }
 }
 
+/**
+ * @brief Look up the generated game database by the 3-char game code stem.
+ *
+ * The table in rom_game_db.c is sorted by id, so a binary search suffices.
+ */
+static const rom_game_db_entry_t *rom_game_db_lookup (const char *game_code) {
+    int low = 0;
+    int high = rom_game_db_count - 1;
+    while (low <= high) {
+        int mid = (low + high) / 2;
+        int cmp = strncmp(game_code, rom_game_db[mid].id, 3);
+        if (cmp == 0) {
+            return &rom_game_db[mid];
+        } else if (cmp < 0) {
+            high = mid - 1;
+        } else {
+            low = mid + 1;
+        }
+    }
+    return NULL;
+}
+
 static void extract_rom_info (match_t *match, rom_header_t *rom_header, rom_info_t *rom_info) {
     rom_info->cic_type = detect_cic_type(rom_header->ipl3);
 
@@ -769,6 +792,22 @@ static void extract_rom_info (match_t *match, rom_header_t *rom_header, rom_info
     rom_info->meta.website = strdup("Not specified");
     rom_info->meta.age_rating = 0;
     rom_info->meta.short_description = strdup("");
+    rom_info->meta.players = 0;
+    rom_info->meta.publisher = strdup("Not specified");
+
+    rom_info->db.players = 0;
+    rom_info->db.release_year = 0;
+    rom_info->db.developer = NULL;
+    rom_info->db.publisher = NULL;
+    rom_info->db.description = NULL;
+    const rom_game_db_entry_t *db_entry = rom_game_db_lookup(rom_info->game_code);
+    if (db_entry) {
+        rom_info->db.players = db_entry->players;
+        rom_info->db.release_year = db_entry->release_year;
+        rom_info->db.developer = db_entry->developer;
+        rom_info->db.publisher = db_entry->publisher;
+        rom_info->db.description = db_entry->description;
+    }
 
     rom_info->settings.cheats_enabled = false;
     rom_info->settings.patches_enabled = false;
@@ -867,6 +906,8 @@ static bool load_metadata_from_zip_file (const char *zip_path, rom_info_t *rom_i
         ok &= replace_owned_string(&rom_info->meta.website,           ini_get_string(meta_ini, "meta", "website",      "Not specified"));
         rom_info->meta.age_rating = ini_get_int(meta_ini, "meta", "age-rating", 0);
         ok &= replace_owned_string(&rom_info->meta.short_description, ini_get_string(meta_ini, "meta", "short-desc",   ""));
+        rom_info->meta.players = ini_get_int(meta_ini, "meta", "players", 0);
+        ok &= replace_owned_string(&rom_info->meta.publisher,         ini_get_string(meta_ini, "meta", "publisher",    "Not specified"));
         ini_free(meta_ini);
         success = ok;
         if (ok) {
@@ -987,6 +1028,8 @@ static bool load_rom_meta_from_embedded_zip (const char *rom_path, rom_header_t 
         ok &= replace_owned_string(&rom_info->meta.website,           ini_get_string(meta_ini, "meta", "website",      "Not specified"));
         rom_info->meta.age_rating = ini_get_int(meta_ini, "meta", "age-rating", 0);
         ok &= replace_owned_string(&rom_info->meta.short_description, ini_get_string(meta_ini, "meta", "short-desc",   ""));
+        rom_info->meta.players = ini_get_int(meta_ini, "meta", "players", 0);
+        ok &= replace_owned_string(&rom_info->meta.publisher,         ini_get_string(meta_ini, "meta", "publisher",    "Not specified"));
         ini_free(meta_ini);
         success = ok;
         if (ok) {
@@ -1026,7 +1069,17 @@ static void load_rom_meta_from_file (path_t *path, rom_info_t *rom_info) {
         // If that file does not exist, fall back to metadata database using game_code (like boxart uses).
         // TODO: we should probably check the homebrew path as well.
         char gamecode_str[8];
-        path_t *fallback_meta_path= path_init("sd:/", "menu/metadata"); // should be menu->storage_prefix and METADATA_BASE_DIRECTORY
+        // Derive the storage prefix from the ROM's own path so the fallback
+        // works on any storage root (the emulator's storage lives at rom:/).
+        char storage_prefix[16] = "sd:/";
+        const char *rom_path_str = path_get(path);
+        const char *prefix_end = strstr(rom_path_str, ":/");
+        if (prefix_end && ((size_t) (prefix_end - rom_path_str) + 2) < sizeof(storage_prefix)) {
+            size_t prefix_len = (size_t) (prefix_end - rom_path_str) + 2;
+            memcpy(storage_prefix, rom_path_str, prefix_len);
+            storage_prefix[prefix_len] = '\0';
+        }
+        path_t *fallback_meta_path = path_init(storage_prefix, "menu/metadata"); // should use METADATA_BASE_DIRECTORY
         // FIXME: should use METADATA_BASE_DIRECTORY and path functions, but this is simpler for now since we just want to check for existence of the file.
         snprintf(
             gamecode_str,
@@ -1055,6 +1108,8 @@ static void load_rom_meta_from_file (path_t *path, rom_info_t *rom_info) {
         ok &= replace_owned_string(&rom_info->meta.website,           ini_get_string(rom_meta_ini, "meta", "website",      "Not specified"));
         rom_info->meta.age_rating = ini_get_int(rom_meta_ini, "meta", "age-rating", 0);
         ok &= replace_owned_string(&rom_info->meta.short_description, ini_get_string(rom_meta_ini, "meta", "short-desc",   ""));
+        rom_info->meta.players = ini_get_int(rom_meta_ini, "meta", "players", 0);
+        ok &= replace_owned_string(&rom_info->meta.publisher,         ini_get_string(rom_meta_ini, "meta", "publisher",    "Not specified"));
         ini_free(rom_meta_ini);
         if (ok) {
             debugf("[META] Loaded from INI file: name='%s', author='%s'\n", rom_info->meta.name, rom_info->meta.author);
@@ -1094,6 +1149,10 @@ void rom_info_free_meta(rom_info_t *rom_info) {
     if (rom_info->meta.short_description) {
         free(rom_info->meta.short_description);
         rom_info->meta.short_description = NULL;
+    }
+    if (rom_info->meta.publisher) {
+        free(rom_info->meta.publisher);
+        rom_info->meta.publisher = NULL;
     }
 }
 

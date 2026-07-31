@@ -68,6 +68,23 @@ A short description with a length of 120 characters.
 short-desc=Shoot your way to the heaven, fighting against birds and aliens
 ```
 
+#### ROM player count
+The maximum number of simultaneous players (1-4), shown on the NextUI theme's load screen.
+```ini
+[meta]
+players=4
+```
+
+#### ROM publisher
+The game's publisher, shown in the NextUI theme's load screen byline.
+```ini
+[meta]
+publisher=Nintendo
+```
+
+> [!NOTE]
+> The menu ships a built-in game database (generated from libretro-database and OpenVGDB) that already provides players, developer, publisher, release year and a description for most retail games. Any of these `metadata.ini` keys override the built-in values for that game; for homebrew they are the only source.
+
 ### Customizing the font
 The N64FlashcartMenu allows the ability to test new fonts or adding regional characters without recompiling the menu. However the font is explicitly linked to the currently used version of the libdragon SDK.  
 Add a `font64` file to the `sd:/menu/` directory called `custom.font64`.

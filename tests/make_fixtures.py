@@ -171,10 +171,30 @@ def main():
     os.makedirs(metadata_dir, exist_ok=True)
     make_art(os.path.join(metadata_dir, "boxart_front.png"), "Super Mario 64", "#E65100", (158, 112))
 
-    # Metadata art for GoldenEye (NGEE) so the ROM load screen shows box art.
+    # Metadata art for GoldenEye (NGEE) so the ROM load screen shows box art,
+    # plus a metadata.ini whose long description proves the load screen's
+    # 3-line hard cut and whose players/publisher keys prove the ini
+    # overrides of the compiled-in game database.
     metadata_dir = os.path.join(MENU_DIR, "metadata", "N", "G", "E", "E")
     os.makedirs(metadata_dir, exist_ok=True)
     make_art(os.path.join(metadata_dir, "boxart_front.png"), "GoldenEye 007", "#B71C1C", (158, 112))
+    with open(os.path.join(metadata_dir, "metadata.ini"), "w") as f:
+        f.write("[meta]\n")
+        f.write("players=2\n")
+        f.write("publisher=Fixture Publishing\n")
+        f.write("short-desc=A deliberately overlong fixture description for the "
+                "load screen that keeps going well past the point where any "
+                "reasonable summary would have stopped, because the three line "
+                "hard cut needs several full lines of text to prove that the "
+                "fourth line never renders and nothing collides with the art "
+                "panel or the footer pills below.\n")
+
+    # Metadata art for Mario Kart 64 (NKTE): front and back box art so the
+    # load screen's Left/Right image cycling and its hint have two images.
+    metadata_dir = os.path.join(MENU_DIR, "metadata", "N", "K", "T", "E")
+    os.makedirs(metadata_dir, exist_ok=True)
+    make_art(os.path.join(metadata_dir, "boxart_front.png"), "Mario Kart 64", "#1565C0", (158, 112))
+    make_art(os.path.join(metadata_dir, "boxart_back.png"), "Mario Kart 64 back", "#0D47A1", (158, 112))
 
     # Bookkeeping content so the History and Favorites virtual folders appear
     # at the browser root under the NextUI theme.

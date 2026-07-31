@@ -30,6 +30,117 @@ static const uint16_t metadata_image_filename_cache_length = sizeof(metadata_ima
 static bool metadata_image_available[sizeof(metadata_image_filename_cache) / sizeof(metadata_image_filename_cache[0])] = {false};
 static bool metadata_images_scanned = false;
 
+/**
+ * @brief Assert (dev builds only) that a rect stays inside the load screen's
+ *        32px overscan-safe area: x 32..608, y 32..448.
+ */
+#ifdef DEV_LAYOUT_ASSERT
+#define LOAD_LAYOUT_ASSERT(x0, y0, x1, y1) assert((x0) >= NEXTUI_LOAD_MARGIN && (y0) >= NEXTUI_LOAD_MARGIN && \
+    (x1) <= (DISPLAY_WIDTH - NEXTUI_LOAD_MARGIN) && (y1) <= (DISPLAY_HEIGHT - NEXTUI_LOAD_MARGIN))
+#else
+#define LOAD_LAYOUT_ASSERT(x0, y0, x1, y1)
+#endif
+
+// Ledger icons, in ledger row order; the cartridge outline is the no-art
+// placeholder. Loaded lazily and cached for the menu's lifetime (same
+// pattern as the browser folder icon).
+enum {
+    LOAD_ICON_PLAYERS,
+    LOAD_ICON_SAVE,
+    LOAD_ICON_REGION,
+    LOAD_ICON_EXPANSION,
+    LOAD_ICON_RUMBLE,
+    LOAD_ICON_TPAK,
+    LOAD_ICON_CHEATS,
+    LOAD_ICON_PATCHES,
+    LOAD_ICON_COUNT,
+};
+
+static sprite_t *load_icons[LOAD_ICON_COUNT];
+static sprite_t *load_icon_gamepak;
+
+static void load_icons_load (void) {
+    static const char *files[LOAD_ICON_COUNT] = {
+        "rom:/icon_players.sprite",
+        "rom:/icon_save.sprite",
+        "rom:/icon_region.sprite",
+        "rom:/icon_expansion.sprite",
+        "rom:/icon_rumble.sprite",
+        "rom:/icon_tpak.sprite",
+        "rom:/icon_cheats.sprite",
+        "rom:/icon_patches.sprite",
+    };
+    if (load_icons[0]) {
+        return;
+    }
+    for (int i = 0; i < LOAD_ICON_COUNT; i++) {
+        load_icons[i] = sprite_load(files[i]);
+    }
+    load_icon_gamepak = sprite_load("rom:/icon_gamepak.sprite");
+}
+
+static int metadata_image_count (void) {
+    int count = 0;
+    for (uint16_t i = 0; i < metadata_image_filename_cache_length; i++) {
+        if (metadata_image_available[i]) {
+            count++;
+        }
+    }
+    return count;
+}
+
+/** @brief Whether a metadata.ini string is present and not the parser default. */
+static bool meta_string_set (const char *value) {
+    return value && value[0] && (strcmp(value, "Not specified") != 0);
+}
+
+// metadata.ini values win over the compiled-in game database.
+static const char *effective_developer (menu_t *menu) {
+    if (meta_string_set(menu->load.rom_info.meta.author)) {
+        return menu->load.rom_info.meta.author;
+    }
+    return menu->load.rom_info.db.developer;
+}
+
+static const char *effective_publisher (menu_t *menu) {
+    if (meta_string_set(menu->load.rom_info.meta.publisher)) {
+        return menu->load.rom_info.meta.publisher;
+    }
+    return menu->load.rom_info.db.publisher;
+}
+
+static int effective_players (menu_t *menu) {
+    if (menu->load.rom_info.meta.players > 0) {
+        return menu->load.rom_info.meta.players;
+    }
+    return menu->load.rom_info.db.players;
+}
+
+static void format_byline (menu_t *menu, char *buffer, size_t size) {
+    const char *segments[3] = { effective_developer(menu), effective_publisher(menu), NULL };
+    char year[32] = "";
+    if (meta_string_set(menu->load.rom_info.meta.release_date)) {
+        snprintf(year, sizeof(year), "%s", menu->load.rom_info.meta.release_date);
+    } else if (menu->load.rom_info.db.release_year) {
+        snprintf(year, sizeof(year), "%u", menu->load.rom_info.db.release_year);
+    }
+    if (year[0]) {
+        segments[2] = year;
+    }
+
+    buffer[0] = '\0';
+    size_t used = 0;
+    for (int i = 0; i < 3; i++) {
+        if (!segments[i] || !segments[i][0]) {
+            continue;
+        }
+        used += snprintf(buffer + used, size - used, "%s%s", buffer[0] ? " - " : "", segments[i]);
+        if (used >= size) {
+            break;
+        }
+    }
+}
+
 static void scan_metadata_images(menu_t *menu) {
     if (metadata_images_scanned) {
         return;
@@ -101,9 +212,53 @@ static const char *format_rom_description(menu_t *menu) {
 
     if (menu->load.rom_info.meta.short_description != NULL && strlen(menu->load.rom_info.meta.short_description) > 0) {
         rom_description = menu->load.rom_info.meta.short_description;
+    } else if (theme_is_nextui() && menu->load.rom_info.db.description != NULL) {
+        // The game database fallback is NextUI-only so the classic look
+        // stays exactly as it was.
+        rom_description = menu->load.rom_info.db.description;
     }
 
     return rom_description ? rom_description : "No description available.";
+}
+
+/** @brief One ledger row: tinted icon, label, right-aligned value. */
+static void load_ledger_row_draw (float col_x, float y, sprite_t *icon, const char *label, const char *value, bool dimmed) {
+    LOAD_LAYOUT_ASSERT(col_x, y, col_x + NEXTUI_LOAD_LEDGER_COL_W, y + NEXTUI_LOAD_LEDGER_ROW_H);
+
+    color_t tint = dimmed ? NEXTUI_MUTED_COLOR : theme_accent_color();
+    menu_font_style_t style = dimmed ? STL_GRAY : STL_DEFAULT;
+
+    if (icon) {
+        ui_components_nextui_tinted_sprite_draw(icon, col_x, y, 1.0f, tint);
+    }
+    ui_components_nextui_pill_text_draw(FNT_NEXTUI_TINY, style,
+        col_x + NEXTUI_LOAD_ICON_SIZE + NEXTUI_LOAD_ICON_GAP, y, 0, NEXTUI_LOAD_LEDGER_ROW_H, ALIGN_LEFT, label);
+    if (value) {
+        // Long values ellipsize inside the space left of the label instead
+        // of overlapping it.
+        float label_w = ui_components_nextui_text_width(FNT_NEXTUI_TINY, label);
+        float value_x = col_x + NEXTUI_LOAD_ICON_SIZE + NEXTUI_LOAD_ICON_GAP + label_w + 8;
+        float value_w = (col_x + NEXTUI_LOAD_LEDGER_COL_W) - value_x;
+        ui_components_nextui_pill_text_draw(FNT_NEXTUI_TINY, style,
+            value_x, y, value_w, NEXTUI_LOAD_LEDGER_ROW_H, ALIGN_RIGHT, value);
+    }
+}
+
+/**
+ * @brief The Players row value: one icon per player slot, right-aligned;
+ *        supported slots draw in the badge white, the rest muted.
+ */
+static void load_players_value_draw (float col_x, float y, int players) {
+    int slots = 4;
+    float step = NEXTUI_LOAD_PLAYER_ICON_SIZE + NEXTUI_LOAD_PLAYER_ICON_GAP;
+    float x = col_x + NEXTUI_LOAD_LEDGER_COL_W - (slots * step) + NEXTUI_LOAD_PLAYER_ICON_GAP;
+    float icon_y = y + ((NEXTUI_LOAD_LEDGER_ROW_H - NEXTUI_LOAD_PLAYER_ICON_SIZE) / 2);
+    float scale = (float) (NEXTUI_LOAD_PLAYER_ICON_SIZE) / NEXTUI_LOAD_ICON_SIZE;
+
+    for (int i = 0; i < slots; i++) {
+        color_t tint = (i < players) ? theme_color(THEME_COLOR_MAIN) : NEXTUI_MUTED_COLOR;
+        ui_components_nextui_tinted_sprite_draw(load_icons[LOAD_ICON_PLAYERS], x + (i * step), icon_y, scale, tint);
+    }
 }
 
 static char *convert_error_message (rom_err_t err) {
@@ -451,12 +606,158 @@ static void process (menu_t *menu) {
         }
         sound_play_effect(SFX_SETTING);
     } else if (menu->actions.go_right) {
-        iterate_metadata_image(menu, 1);
-        sound_play_effect(SFX_CURSOR);
+        // Under NextUI the cycle binds only when there is a second image.
+        if (!theme_is_nextui() || metadata_image_count() > 1) {
+            iterate_metadata_image(menu, 1);
+            sound_play_effect(SFX_CURSOR);
+        }
     } else if (menu->actions.go_left) {
-        iterate_metadata_image(menu, -1);
-        sound_play_effect(SFX_CURSOR);
+        if (!theme_is_nextui() || metadata_image_count() > 1) {
+            iterate_metadata_image(menu, -1);
+            sound_play_effect(SFX_CURSOR);
+        }
     }
+}
+
+static bool load_value_dimmed (const char *value) {
+    return (strcmp(value, "Not used") == 0) || (strcmp(value, "Off") == 0) || (strcmp(value, "Not required") == 0);
+}
+
+/**
+ * @brief The NextUI load screen: standard theme chrome (title pill and
+ *        accent hint groups), a hero band with the description and byline
+ *        beside the art panel, and an 8-row two-column icon ledger.
+ */
+static void draw_nextui_load (menu_t *menu) {
+    load_icons_load();
+
+    // Header: the theme's standard title pill and top hint group.
+    char clean_name[256];
+    theme_display_name(rom_filename, clean_name, sizeof(clean_name));
+    ui_components_nextui_title_pill_draw(false, clean_name);
+    ui_components_nextui_hint_group_draw_top(true, (ui_components_nextui_hint_t []) {
+        { "START", "INFO" },
+    }, 1);
+
+    // Hero band: description is the main content, hard-cut at 3 lines.
+    const char *description = format_rom_description(menu);
+    LOAD_LAYOUT_ASSERT(NEXTUI_LOAD_MARGIN, NEXTUI_LOAD_HERO_Y,
+        NEXTUI_LOAD_MARGIN + NEXTUI_LOAD_DESC_W,
+        NEXTUI_LOAD_HERO_Y + (NEXTUI_LOAD_DESC_LINES * NEXTUI_LOAD_DESC_LINE_H));
+    rdpq_text_printn(&(rdpq_textparms_t) {
+        .style_id = STL_DEFAULT,
+        .width = NEXTUI_LOAD_DESC_W,
+        // A few px of slack so the box bound never drops the last line.
+        .height = (NEXTUI_LOAD_DESC_LINES * NEXTUI_LOAD_DESC_LINE_H) + 8,
+        .align = ALIGN_LEFT,
+        .valign = VALIGN_TOP,
+        .wrap = WRAP_WORD,
+    }, FNT_NEXTUI_SMALL, NEXTUI_LOAD_MARGIN, NEXTUI_LOAD_HERO_Y, description, strlen(description));
+
+    char byline[192];
+    format_byline(menu, byline, sizeof(byline));
+    if (byline[0]) {
+        float byline_y = NEXTUI_LOAD_HERO_Y + (NEXTUI_LOAD_DESC_LINES * NEXTUI_LOAD_DESC_LINE_H) + NEXTUI_LOAD_BYLINE_GAP;
+        ui_components_nextui_pill_text_draw(FNT_NEXTUI_TINY, STL_GRAY,
+            NEXTUI_LOAD_MARGIN, byline_y, 0, NEXTUI_LOAD_LEDGER_ROW_H, ALIGN_LEFT, byline);
+    }
+
+    // Art panel, letterboxed; bordered cartridge placeholder when no art.
+    float art_x = NEXTUI_LOAD_ART_X;
+    float art_y = NEXTUI_LOAD_HERO_Y;
+    LOAD_LAYOUT_ASSERT(art_x, art_y, art_x + NEXTUI_LOAD_ART_W, art_y + NEXTUI_LOAD_ART_H);
+    if (boxart && boxart->image) {
+        float scale_w = (float) (NEXTUI_LOAD_ART_W) / boxart->image->width;
+        float scale_h = (float) (NEXTUI_LOAD_ART_H) / boxart->image->height;
+        float scale = (scale_w < scale_h) ? scale_w : scale_h;
+        float draw_w = boxart->image->width * scale;
+        float draw_h = boxart->image->height * scale;
+        rdpq_mode_push();
+            rdpq_set_mode_standard();
+            rdpq_mode_filter(FILTER_BILINEAR);
+            rdpq_tex_blit(boxart->image,
+                art_x + ((NEXTUI_LOAD_ART_W - draw_w) / 2),
+                art_y + ((NEXTUI_LOAD_ART_H - draw_h) / 2),
+                &(rdpq_blitparms_t) { .scale_x = scale, .scale_y = scale });
+        rdpq_mode_pop();
+    } else {
+        rdpq_mode_push();
+            rdpq_set_mode_fill(theme_accent_color());
+            rdpq_fill_rectangle(art_x, art_y,
+                art_x + NEXTUI_LOAD_ART_W, art_y + NEXTUI_LOAD_PLACEHOLDER_BORDER);
+            rdpq_fill_rectangle(art_x, art_y + NEXTUI_LOAD_ART_H - NEXTUI_LOAD_PLACEHOLDER_BORDER,
+                art_x + NEXTUI_LOAD_ART_W, art_y + NEXTUI_LOAD_ART_H);
+            rdpq_fill_rectangle(art_x, art_y,
+                art_x + NEXTUI_LOAD_PLACEHOLDER_BORDER, art_y + NEXTUI_LOAD_ART_H);
+            rdpq_fill_rectangle(art_x + NEXTUI_LOAD_ART_W - NEXTUI_LOAD_PLACEHOLDER_BORDER, art_y,
+                art_x + NEXTUI_LOAD_ART_W, art_y + NEXTUI_LOAD_ART_H);
+        rdpq_mode_pop();
+
+        float content_h = NEXTUI_LOAD_PLACEHOLDER_ICON + NEXTUI_LOAD_PLACEHOLDER_GAP + 20;
+        float icon_x = art_x + ((NEXTUI_LOAD_ART_W - NEXTUI_LOAD_PLACEHOLDER_ICON) / 2);
+        float icon_y = art_y + ((NEXTUI_LOAD_ART_H - content_h) / 2);
+        ui_components_nextui_tinted_sprite_draw(load_icon_gamepak, icon_x, icon_y, 1.0f, theme_accent_color());
+
+        const char *no_image = "NO IMAGE";
+        float no_image_w = ui_components_nextui_text_width(FNT_NEXTUI_TINY, no_image);
+        ui_components_nextui_pill_text_draw(FNT_NEXTUI_TINY, STL_GRAY,
+            art_x + ((NEXTUI_LOAD_ART_W - no_image_w) / 2),
+            icon_y + NEXTUI_LOAD_PLACEHOLDER_ICON + NEXTUI_LOAD_PLACEHOLDER_GAP,
+            0, NEXTUI_LOAD_LEDGER_ROW_H, ALIGN_LEFT, no_image);
+    }
+
+    // Image cycling hint, only when there is something to cycle to.
+    if (metadata_image_count() > 1) {
+        const char *hint = "Left / Right: more images";
+        float hint_w = ui_components_nextui_text_width(FNT_NEXTUI_TINY, hint);
+        ui_components_nextui_pill_text_draw(FNT_NEXTUI_TINY, STL_GRAY,
+            art_x + ((NEXTUI_LOAD_ART_W - hint_w) / 2),
+            art_y + NEXTUI_LOAD_ART_H + 8, 0, NEXTUI_LOAD_LEDGER_ROW_H, ALIGN_LEFT, hint);
+    }
+
+    // Data ledger: 8 rows, two columns of 4, dimmed when not applicable.
+    const char *save_value = format_rom_save_type(rom_info_get_save_type(&menu->load.rom_info), menu->load.rom_info.features.controller_pak);
+    const char *region_value = format_rom_tv_type(rom_info_get_tv_type(&menu->load.rom_info));
+    const char *expansion_value = format_rom_expansion_pak_info(menu->load.rom_info.features.expansion_pak);
+    const char *rumble_value = format_rom_pak_feature_info(menu->load.rom_info.features.rumble_pak);
+    const char *tpak_value = format_rom_pak_feature_info(menu->load.rom_info.features.transfer_pak);
+    const char *cheats_value = format_boolean_type(menu->load.rom_info.settings.cheats_enabled);
+    const char *patches_value = format_boolean_type(menu->load.rom_info.settings.patches_enabled);
+
+    int players = effective_players(menu);
+    float col1 = NEXTUI_LOAD_MARGIN;
+    float col2 = NEXTUI_LOAD_LEDGER_COL2_X;
+    float row_h = NEXTUI_LOAD_LEDGER_ROW_H;
+    float ledger_y = NEXTUI_LOAD_LEDGER_Y;
+
+    load_ledger_row_draw(col1, ledger_y + (0 * row_h), load_icons[LOAD_ICON_PLAYERS], "Players",
+        (players > 0) ? NULL : "-", players == 0);
+    if (players > 0) {
+        load_players_value_draw(col1, ledger_y + (0 * row_h), players);
+    }
+    load_ledger_row_draw(col1, ledger_y + (1 * row_h), load_icons[LOAD_ICON_SAVE], "Save type",
+        save_value, load_value_dimmed(save_value));
+    load_ledger_row_draw(col1, ledger_y + (2 * row_h), load_icons[LOAD_ICON_REGION], "TV region",
+        region_value, load_value_dimmed(region_value));
+    load_ledger_row_draw(col1, ledger_y + (3 * row_h), load_icons[LOAD_ICON_EXPANSION], "Expansion PAK",
+        expansion_value, load_value_dimmed(expansion_value));
+    load_ledger_row_draw(col2, ledger_y + (0 * row_h), load_icons[LOAD_ICON_RUMBLE], "Rumble PAK",
+        rumble_value, load_value_dimmed(rumble_value));
+    load_ledger_row_draw(col2, ledger_y + (1 * row_h), load_icons[LOAD_ICON_TPAK], "Transfer PAK",
+        tpak_value, load_value_dimmed(tpak_value));
+    load_ledger_row_draw(col2, ledger_y + (2 * row_h), load_icons[LOAD_ICON_CHEATS], "Datel Cheats",
+        cheats_value, load_value_dimmed(cheats_value));
+    load_ledger_row_draw(col2, ledger_y + (3 * row_h), load_icons[LOAD_ICON_PATCHES], "Patches",
+        patches_value, load_value_dimmed(patches_value));
+
+    // Footer: the theme's standard hint groups.
+    ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
+        { "R", "OPTIONS" },
+    }, 1);
+    ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+        { "B", "BACK" },
+        { "A", "PLAY" },
+    }, 2);
 }
 
 static void draw (menu_t *menu, surface_t *d) {
@@ -471,34 +772,7 @@ static void draw (menu_t *menu, surface_t *d) {
         ui_components_layout_draw();
 
         if (theme_is_nextui()) {
-            char clean_name[256];
-            theme_display_name(rom_filename, clean_name, sizeof(clean_name));
-            ui_components_nextui_title_pill_draw(false, clean_name);
-
-            // Values right-align against the art when it is shown.
-            float right_edge = VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING;
-            if (boxart && boxart->image) {
-                float scale_w = (float) (NEXTUI_ART_MAX_WIDTH) / boxart->image->width;
-                float scale_h = (float) (NEXTUI_ART_MAX_HEIGHT) / boxart->image->height;
-                float scale = (scale_w < scale_h) ? scale_w : scale_h;
-                right_edge = NEXTUI_ART_X1 - (boxart->image->width * scale) - (NEXTUI_BUTTON_MARGIN * 2);
-            }
-
-            float row_y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + (NEXTUI_BUTTON_MARGIN * 2);
-            ui_components_nextui_row_draw(row_y + (0 * 32), "Save type", format_rom_save_type(rom_info_get_save_type(&menu->load.rom_info), menu->load.rom_info.features.controller_pak), right_edge);
-            ui_components_nextui_row_draw(row_y + (1 * 32), "TV region", format_rom_tv_type(rom_info_get_tv_type(&menu->load.rom_info)), right_edge);
-            ui_components_nextui_row_draw(row_y + (2 * 32), "Expansion PAK", format_rom_expansion_pak_info(menu->load.rom_info.features.expansion_pak), right_edge);
-            ui_components_nextui_row_draw(row_y + (3 * 32), "Rumble PAK", format_rom_pak_feature_info(menu->load.rom_info.features.rumble_pak), right_edge);
-            ui_components_nextui_row_draw(row_y + (4 * 32), "Transfer PAK", format_rom_pak_feature_info(menu->load.rom_info.features.transfer_pak), right_edge);
-            ui_components_nextui_row_draw(row_y + (5 * 32), "Datel Cheats", format_boolean_type(menu->load.rom_info.settings.cheats_enabled), right_edge);
-            ui_components_nextui_row_draw(row_y + (6 * 32), "Patches", format_boolean_type(menu->load.rom_info.settings.patches_enabled), right_edge);
-
-            ui_components_nextui_pill_text_draw(
-                FNT_NEXTUI_SMALL, STL_GRAY,
-                NEXTUI_LIST_X + NEXTUI_BUTTON_MARGIN, row_y + (7.5 * 32),
-                right_edge - NEXTUI_LIST_X - NEXTUI_BUTTON_MARGIN, 48,
-                ALIGN_LEFT, format_rom_description(menu)
-            );
+            draw_nextui_load(menu);
         } else {
             ui_components_main_text_draw(
                 STL_DEFAULT,
@@ -542,25 +816,7 @@ static void draw (menu_t *menu, surface_t *d) {
             );
         }
 
-        if (theme_is_nextui()) {
-            const char *image_hint = "Left / Right: change game image";
-            float image_hint_width = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, image_hint);
-            ui_components_nextui_pill_text_draw(
-                FNT_NEXTUI_SMALL, STL_GRAY,
-                DISPLAY_CENTER_X - (image_hint_width / 2), NEXTUI_HINT_Y - 34, 0, 30,
-                ALIGN_LEFT, image_hint
-            );
-            ui_components_nextui_hint_group_draw_top(true, (ui_components_nextui_hint_t []) {
-                { "START", "INFO" },
-            }, 1);
-            ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
-                { "R", "OPTIONS" },
-            }, 1);
-            ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
-                { "B", "BACK" },
-                { "A", "PLAY" },
-            }, 2);
-        } else {
+        if (!theme_is_nextui()) {
             ui_components_actions_bar_text_draw(
                 STL_DEFAULT,
                 ALIGN_LEFT, VALIGN_TOP,
@@ -583,28 +839,8 @@ static void draw (menu_t *menu, surface_t *d) {
             );
         }
 
-        if (boxart != NULL) {
-            if (theme_is_nextui()) {
-                if (boxart->image) {
-                    float scale_w = (float) (NEXTUI_ART_MAX_WIDTH) / boxart->image->width;
-                    float scale_h = (float) (NEXTUI_ART_MAX_HEIGHT) / boxart->image->height;
-                    float scale = (scale_w < scale_h) ? scale_w : scale_h;
-                    float draw_w = boxart->image->width * scale;
-                    float draw_h = boxart->image->height * scale;
-                    rdpq_mode_push();
-                        rdpq_set_mode_standard();
-                        rdpq_mode_filter(FILTER_BILINEAR);
-                        // Top-align the art with the content rows below the title pill.
-                    (void) (draw_h);
-                    rdpq_tex_blit(boxart->image, NEXTUI_ART_X1 - draw_w, VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + (NEXTUI_BUTTON_MARGIN * 2), &(rdpq_blitparms_t) {
-                            .scale_x = scale,
-                            .scale_y = scale,
-                        });
-                    rdpq_mode_pop();
-                }
-            } else {
-                ui_components_boxart_draw(boxart);
-            }
+        if (boxart != NULL && !theme_is_nextui()) {
+            ui_components_boxart_draw(boxart);
         }
 
         if (show_extra_info_message) {
@@ -805,6 +1041,11 @@ void view_load_rom_init (menu_t *menu) {
         current_metadata_image_index = 0;
         boxart = ui_components_boxart_init(menu->storage_prefix, menu->load.rom_info.game_code, menu->load.rom_info.title, IMAGE_BOXART_FRONT);
         ui_components_context_menu_init(&options_context_menu);
+        if (theme_is_nextui()) {
+            // The cycle hint and Left/Right gating need the availability scan
+            // up front; the classic theme keeps its lazy scan on first press.
+            scan_metadata_images(menu);
+        }
 #ifdef FEATURE_AUTOLOAD_ROM_ENABLED
     }
 #endif

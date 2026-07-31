@@ -53,6 +53,7 @@ SRCS = \
 	menu/mp3_player.c \
 	menu/path.c \
 	menu/png_decoder.c \
+	menu/rom_game_db.c \
 	menu/rom_info.c \
 	menu/settings.c \
 	menu/sound.c \
@@ -108,7 +109,16 @@ IMAGES = \
 	pill_cap_40.png \
 	btn_circle_40.png \
 	folder_icon.png \
-	panel_corner_16.png
+	panel_corner_16.png \
+	icon_players.png \
+	icon_save.png \
+	icon_region.png \
+	icon_expansion.png \
+	icon_rumble.png \
+	icon_tpak.png \
+	icon_cheats.png \
+	icon_patches.png \
+	icon_gamepak.png
 
 SOUNDS = \
 	cursorsound.wav \
@@ -133,7 +143,7 @@ $(MINIZ_OBJS): N64_CFLAGS+=-Wno-unused-function -fcompare-debug-second
 $(SPNG_OBJS): N64_CFLAGS+=-DSPNG_USE_MINIZ -fcompare-debug-second
 $(FILESYSTEM_DIR)/Firple-Bold.font64: MKFONT_FLAGS+=--compress 1 --outline 1 --size 15 --charset $(ASSETS_DIR)/fonts/charset.txt --ellipsis 2026,1
 MKFONT_FLAGS_NEXTUI = --compress 1 --charset $(ASSETS_DIR)/fonts/charset-nextui.txt --ellipsis 2026,1
-$(FILESYSTEM_DIR)/pill_cap_60.sprite $(FILESYSTEM_DIR)/pill_cap_40.sprite $(FILESYSTEM_DIR)/btn_circle_40.sprite $(FILESYSTEM_DIR)/folder_icon.sprite $(FILESYSTEM_DIR)/panel_corner_16.sprite: MKSPRITE_FLAGS=--format IA16
+$(FILESYSTEM_DIR)/pill_cap_60.sprite $(FILESYSTEM_DIR)/pill_cap_40.sprite $(FILESYSTEM_DIR)/btn_circle_40.sprite $(FILESYSTEM_DIR)/folder_icon.sprite $(FILESYSTEM_DIR)/panel_corner_16.sprite $(FILESYSTEM_DIR)/icon_players.sprite $(FILESYSTEM_DIR)/icon_save.sprite $(FILESYSTEM_DIR)/icon_region.sprite $(FILESYSTEM_DIR)/icon_expansion.sprite $(FILESYSTEM_DIR)/icon_rumble.sprite $(FILESYSTEM_DIR)/icon_tpak.sprite $(FILESYSTEM_DIR)/icon_cheats.sprite $(FILESYSTEM_DIR)/icon_patches.sprite $(FILESYSTEM_DIR)/icon_gamepak.sprite: MKSPRITE_FLAGS=--format IA16
 $(FILESYSTEM_DIR)/%.wav64: AUDIOCONV_FLAGS=--wav-compress 1
 
 $(@info $(shell mkdir -p ./$(FILESYSTEM_DIR) &> /dev/null))

@@ -172,7 +172,17 @@ typedef struct {
         char *website;              /**< The game official website URL */
         uint32_t age_rating;        /**< The minimum game age rating */
         char *short_description;    /**< The short game description */
+        uint32_t players;           /**< The maximum player count (0 when unspecified) */
+        char *publisher;            /**< The game publisher */
     } meta;                         /**< The ROM metadata */
+
+    struct {
+        uint8_t players;            /**< Maximum players, 0 when unknown */
+        uint16_t release_year;      /**< First release year, 0 when unknown */
+        const char *developer;      /**< Developer name, NULL when unknown */
+        const char *publisher;      /**< Publisher name, NULL when unknown */
+        const char *description;    /**< Short description, NULL when unknown */
+    } db;                           /**< Values from the compiled-in game database (metadata overrides them) */
 } rom_info_t;
 
 /**
