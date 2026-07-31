@@ -53,6 +53,12 @@ bool theme_parse_hex_color (const char *hex, color_t *out) {
     return true;
 }
 
+static bool title_pill_enabled = false;
+
+bool theme_title_pill (void) {
+    return title_pill_enabled;
+}
+
 void theme_init (settings_t *settings) {
     current_theme = MENU_THEME_CLASSIC;
     if (settings->theme && strcmp(settings->theme, THEME_NAME_NEXTUI) == 0) {
@@ -64,6 +70,8 @@ void theme_init (settings_t *settings) {
             theme_parse_hex_color(stock_colors[i], &theme_colors[i]);
         }
     }
+
+    title_pill_enabled = settings->theme_title_pill;
 }
 
 menu_theme_t theme_get (void) {

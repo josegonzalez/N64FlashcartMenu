@@ -30,6 +30,7 @@ static int selected = -1;
 // live preview. Covers exactly the fields nextui_palette_apply mutates.
 static char *saved_colors[7];
 static char *saved_palette = NULL;
+static bool saved_title_pill = false;
 static bool backup_valid = false;
 
 static void backup_free (void) {
@@ -51,6 +52,7 @@ static void backup_take (menu_t *menu) {
         saved_colors[i] = strdup(menu->settings.theme_color[i] ? menu->settings.theme_color[i] : "");
     }
     saved_palette = strdup(menu->settings.theme_palette ? menu->settings.theme_palette : "");
+    saved_title_pill = menu->settings.theme_title_pill;
     backup_valid = true;
 }
 
@@ -66,6 +68,7 @@ static void backup_restore (menu_t *menu) {
     free(menu->settings.theme_palette);
     menu->settings.theme_palette = saved_palette;
     saved_palette = NULL;
+    menu->settings.theme_title_pill = saved_title_pill;
     backup_valid = false;
 
     theme_init(&menu->settings);
