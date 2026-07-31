@@ -80,6 +80,10 @@ typedef struct {
     /** @brief Name of the active NextUI palette ("" = custom colors) */
     char *theme_palette;
 
+    /** @brief Draw a pill behind NextUI screen titles (for palettes whose
+     *         accent blends into the background) */
+    bool theme_title_pill;
+
     /** @brief Enable Background music */
     bool bgm_enabled;
 

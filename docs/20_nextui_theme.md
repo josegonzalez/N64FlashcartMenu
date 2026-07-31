@@ -29,7 +29,7 @@ The theme's colors follow NextUI's seven configurable slots, defaulting to NextU
 | Hint Text | Hint pill text |
 | Background | Screen background when no image is set |
 
-Open **Start** -> **Menu Colors** to change them. The **Palette** row picks from the palettes built into the menu (all 18 of NextUI's stock palettes, including the Catppuccin family) plus any found on the SD card; selecting a color row opens an editor where `Left`/`Right` pick the R/G/B channel, `Up`/`Down` adjust it (`C-Up`/`C-Down` in bigger steps), `A` saves and `B` cancels. Changes apply immediately, no reboot needed, and `R` in Menu Colors resets the colors to NextUI stock. The palette picker is a live preview: the whole screen re-renders in the highlighted palette as you move through the list - title, selection pill, list text, hints and the background color itself - with a strip of the palette's seven colors beside the list. `A` applies the highlighted palette; `B` restores the colors you came in with.
+Open **Start** -> **Menu Colors** to change them. The **Palette** row picks from the palettes built into the menu (all 18 of NextUI's stock palettes, including the Catppuccin family) plus any found on the SD card; selecting a color row opens an editor where `Left`/`Right` pick the R/G/B channel, `Up`/`Down` adjust it (`C-Up`/`C-Down` in bigger steps), `A` saves and `B` cancels. Changes apply immediately, no reboot needed, and `R` in Menu Colors resets the colors and title pills to NextUI stock. Because some palettes pair a Primary Accent with a near-identical Background (making bare titles hard to read), the **Title Pills** row draws a Main-colored pill behind every screen title; palettes set its default and every built-in palette except Default enables it, but you can toggle it any time. The palette picker is a live preview: the whole screen re-renders in the highlighted palette as you move through the list - title, selection pill, list text, hints and the background color itself - with a strip of the palette's seven colors beside the list. `A` applies the highlighted palette; `B` restores the colors you came in with.
 
 Custom palettes go in `sd:/menu/palettes/` as `.txt` files in NextUI's palette format, so palettes made for NextUI devices drop straight in:
 
@@ -43,9 +43,10 @@ color4=0xFFFFFFFF
 color5=0x000000FF
 color6=0xFFFFFFFF
 color7=0x000000FF
+title_pill=1
 ```
 
-Colors are `0xRRGGBB` or `0xRRGGBBAA` (the alpha is ignored); `name` is optional and falls back to the filename. The seven colors are also stored individually in `sd:/menu/config.ini` as `theme_color1` through `theme_color7` (RGB hex), so they can be hand-edited too; the older `theme_accent_color` key is still honored and kept in sync.
+Colors are `0xRRGGBB` or `0xRRGGBBAA` (the alpha is ignored); `name` is optional and falls back to the filename. `title_pill=1` is an optional N64FlashcartMenu extension that turns on the title pill when the palette is applied (palettes without it, including any made for NextUI devices, leave titles bare). The toggle is stored in `sd:/menu/config.ini` as `theme_title_pill`. The seven colors are also stored individually in `sd:/menu/config.ini` as `theme_color1` through `theme_color7` (RGB hex), so they can be hand-edited too; the older `theme_accent_color` key is still honored and kept in sync.
 
 ### Box art
 

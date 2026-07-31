@@ -48,6 +48,7 @@ static bool palette_parse (const char *file_path, const char *filename, nextui_p
     }
 
     out->name = NULL;
+    out->title_pill = false;
     for (int i = 0; i < 7; i++) {
         snprintf(out->colors[i], sizeof(out->colors[i]), "%s", theme_color_default((theme_color_slot_t) (i)));
     }
@@ -71,6 +72,8 @@ static bool palette_parse (const char *file_path, const char *filename, nextui_p
         } else if (strcmp(line, "name") == 0) {
             free(out->name);
             out->name = strdup(value);
+        } else if (strcmp(line, "title_pill") == 0) {
+            out->title_pill = (atoi(value) != 0);
         } else if (strncmp(line, "color", 5) == 0) {
             int slot = atoi(line + 5);
             color_t color;
@@ -150,6 +153,7 @@ void nextui_palette_apply (settings_t *settings, const nextui_palette_t *palette
     }
     free(settings->theme_palette);
     settings->theme_palette = strdup(palette->name);
+    settings->theme_title_pill = palette->title_pill;
 }
 
 void nextui_palettes_free (nextui_palette_t *list, int count) {

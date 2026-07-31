@@ -22,6 +22,7 @@ typedef struct {
     char *name;         /**< Display name (from the file, or the filename) */
     bool builtin;       /**< true when embedded in the ROM */
     char colors[7][8];  /**< The seven colors as RRGGBB strings */
+    bool title_pill;    /**< Draw a pill behind screen titles (`title_pill=1`) */
 } nextui_palette_t;
 
 /**
