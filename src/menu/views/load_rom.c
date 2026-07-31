@@ -211,7 +211,9 @@ static const char *format_rom_description(menu_t *menu) {
 static void load_ledger_row_draw (float col_x, float y, sprite_t *icon, const char *label, const char *value, bool dimmed) {
     LOAD_LAYOUT_ASSERT(col_x, y, col_x + NEXTUI_LOAD_LEDGER_COL_W, y + NEXTUI_LOAD_LEDGER_ROW_H);
 
-    color_t tint = dimmed ? NEXTUI_MUTED_COLOR : theme_accent_color();
+    // Informational icons take the hint tint, like NextUI's status icons;
+    // the accent slot is a shape fill and can vanish against the background.
+    color_t tint = dimmed ? NEXTUI_MUTED_COLOR : theme_color(THEME_COLOR_HINT);
     menu_font_style_t style = dimmed ? STL_GRAY : STL_DEFAULT;
 
     if (icon) {
@@ -232,7 +234,7 @@ static void load_ledger_row_draw (float col_x, float y, sprite_t *icon, const ch
 
 /**
  * @brief The Players row value: one icon per player slot, right-aligned;
- *        supported slots draw in the badge white, the rest muted.
+ *        supported slots draw in the hint tint, the rest muted.
  */
 static void load_players_value_draw (float col_x, float y, int players) {
     int slots = 4;
@@ -242,7 +244,7 @@ static void load_players_value_draw (float col_x, float y, int players) {
     float scale = (float) (NEXTUI_LOAD_PLAYER_ICON_SIZE) / NEXTUI_LOAD_ICON_SIZE;
 
     for (int i = 0; i < slots; i++) {
-        color_t tint = (i < players) ? theme_color(THEME_COLOR_MAIN) : NEXTUI_MUTED_COLOR;
+        color_t tint = (i < players) ? theme_color(THEME_COLOR_HINT) : NEXTUI_MUTED_COLOR;
         ui_components_nextui_tinted_sprite_draw(load_icons[LOAD_ICON_PLAYERS], x + (i * step), icon_y, scale, tint);
     }
 }
