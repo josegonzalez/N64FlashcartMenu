@@ -59,6 +59,16 @@ ls -lO /path/to/file
 
 Hides files the menu cannot load or open (anything that is not a ROM, disk image, save, cheat, patch, image, music, text or archive file). Directories are always shown. This setting is OFF by default and applies to both themes.
 
+### Wrap File List
+
+Makes the file browser wrap around when you scroll past the first or last entry instead of stopping there. This setting is OFF by default and governs the **classic** browser.
+
+The NextUI theme always wraps at the list edges, regardless of this setting - wrapping is part of the theme's navigation feel. The setting still applies to the NextUI browser when fast-scrolling with the C buttons.
+
+### Remove Background
+
+Clears a background image previously set from the image viewer. See [Background Images](./16_background_images.md).
+
 ### Use Save Folders
 
 Controls whether N64FlashcartMenu should use `/saves` folders to store ROM save data. This setting is ON by default.

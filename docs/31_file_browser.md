@@ -14,6 +14,13 @@ The File Browser allows you to navigate and manage files on your N64 flashcart. 
 - **Switching tabs**: Switch between the file browser, favorites and history tabs.
 - **Hide (system) files and folders**: Hides specific files/folders from view. See [menu settings documentation](./32_menu_settings.md#show-hidden-files).
 
+### Large folders on a Jumper Pak
+
+Without an Expansion Pak, the browser caps a directory listing at 1024 entries and a ZIP archive at 512 entries, so that scanning a very large folder cannot exhaust memory. Opening a folder past the cap shows an error suggesting an Expansion Pak rather than failing silently. With an Expansion Pak fitted there is no cap.
+
+### Recognised emulator ROM types
+
+Alongside N64 ROMs, disk images, saves, cheats, patches, images, music, text and archives, the browser recognises emulator ROMs with the extensions `nes`, `sfc`, `smc`, `gb`, `gbc`, `sms`, `gg`, `sg`, `chf`, `rzx`, `mx1`, `mx2` and `emu`. These count as supported files, so they stay visible when [Show Only Supported Files](./32_menu_settings.md#show-only-supported-files) is enabled.
 ### Usage Instructions
 
 <!-- Maybe all the Control pages could be merged into this section? -->

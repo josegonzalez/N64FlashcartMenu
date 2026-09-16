@@ -136,7 +136,14 @@ This matrix verifies that the menu displays correctly at boot and when launching
 - [ ] Menu Colors: `R` resets the seven colors and title pills to NextUI stock without touching other settings
 - [ ] Title Pills: toggle swaps bare hint-colored titles for the accent pill, persists, `title_pill=1` palettes enable on apply, picker preview/restore honors it
 - [ ] Palette picker: live full-screen preview follows the highlight; B restores prior colors, A persists
-- [ ] Marquee scrolling of long selected names
+- [ ] Load screen: `Clear RDRAM on boot` is absent from the eight-slot ledger but settable from the `R` options menu
+- [ ] Load screen: Players reads `metadata.ini` `num-players` when above one, otherwise the game database
+- [ ] Expansion Pak warning renders inside the NextUI messagebox and A continues / B cancels
+- [ ] Music player: title, elapsed/length, bitrate and samplerate rows render over the shared audio player
+- [ ] Music player: format summary, play queue and seek bar behave as in the classic look
+- [ ] Image viewer: per-folder background survives entering and leaving the viewer
+- [ ] Box art larger than the documented limits is scaled to fit instead of falling back to the placeholder
+- [ ] Jumper Pak (4MB): directory listings cap at 1024 entries and archives at 512, with an Expansion Pak hint (**not emulator-testable** - ares reports expanded memory)- [ ] Marquee scrolling of long selected names
 - [ ] Settings tree navigation (B returns to settings from RTC/info screens)
 - [ ] Show Only Supported Files filter (both themes)
 
