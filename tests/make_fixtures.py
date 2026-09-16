@@ -180,7 +180,7 @@ def main():
     make_art(os.path.join(metadata_dir, "boxart_front.png"), "GoldenEye 007", "#B71C1C", (158, 112))
     with open(os.path.join(metadata_dir, "metadata.ini"), "w") as f:
         f.write("[meta]\n")
-        f.write("players=2\n")
+        f.write("num-players=2\n")
         f.write("publisher=Fixture Publishing\n")
         f.write("short-desc=A deliberately overlong fixture description for the "
                 "load screen that keeps going well past the point where any "
