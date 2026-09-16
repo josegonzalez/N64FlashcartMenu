@@ -24,7 +24,12 @@ ARES_APP="${ARES_APP:-/Applications/ares.app}"
 ARES_SHOT_DIR="${ARES_SHOT_DIR:-${HOME}/Downloads/Nintendo 64}"
 NCI_PORT="${NCI_PORT:-55359}"
 
+# open(1) hands ares its own working directory, so a relative ROM path would
+# never resolve and the failure looks like a broken emulator (rejected memory
+# writes, no screenshots). Normalise both paths up front.
+ROM="$(cd "$(dirname "${ROM}")" && pwd)/$(basename "${ROM}")"
 mkdir -p "${SHOTS_DIR}"
+SHOTS_DIR="$(cd "${SHOTS_DIR}" && pwd)"
 
 nci() { echo -n "$1" | nc -u -w2 localhost "${NCI_PORT}"; }
 
