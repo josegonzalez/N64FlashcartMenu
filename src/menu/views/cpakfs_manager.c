@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <libdragon.h>
+#include "../ui_components/constants.h"
 #include "views.h"
 #include "../sound.h"
 #include "../fonts.h"
@@ -673,11 +674,113 @@ static void process (menu_t *menu) {
     }
 }
 
+/** @brief NextUI tab labels: four "Controller N" pills do not fit the strip. */
+static const char *nextui_port_tabs[] = {
+    "Port 1",
+    "Port 2",
+    "Port 3",
+    "Port 4",
+};
+
+#define NEXTUI_PAK_ROW_HEIGHT   (40)
+#define NEXTUI_PAK_STATUS_H     (30)
+
+/**
+ * @brief The NextUI Controller Pak manager: a port tab strip, a status line
+ *        and one label/value row per note, over upstream's note list.
+ */
+static void draw_nextui_pak (menu_t *menu) {
+    (void)menu;
+    ui_components_layout_draw();
+    ui_components_nextui_title_draw(0, "Controller Pak");
+
+    float y = ui_components_nextui_tabs_draw(nextui_port_tabs, 4, controller_selected,
+        VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + NEXTUI_BUTTON_MARGIN);
+
+    char status_text[64];
+    if (!use_rtc) {
+        snprintf(status_text, sizeof(status_text), "No RTC: backups need the clock");
+    } else if (!has_mem) {
+        snprintf(status_text, sizeof(status_text), "No Controller Pak");
+    } else if (corrupted_pak) {
+        snprintf(status_text, sizeof(status_text), "Controller Pak corrupted");
+    } else {
+        snprintf(status_text, sizeof(status_text), "%d/%d free blocks",
+            cpakfs_stats.pages.total - cpakfs_stats.pages.used, cpakfs_stats.pages.total);
+    }
+    ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_GRAY,
+        NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y, 0, NEXTUI_PAK_STATUS_H, ALIGN_LEFT, status_text);
+    y += NEXTUI_PAK_STATUS_H + NEXTUI_BUTTON_MARGIN;
+
+    if (has_mem && !corrupted_pak && note_count == 0) {
+        ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_DEFAULT,
+            NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y, 0, NEXTUI_PAK_ROW_HEIGHT, ALIGN_LEFT, "No notes");
+    }
+
+    int visible_rows = (NEXTUI_HINT_Y - NEXTUI_BUTTON_MARGIN - y) / NEXTUI_PAK_ROW_HEIGHT;
+    static int window_start = 0;
+    if (index_selected < window_start) {
+        window_start = index_selected;
+    }
+    if (index_selected >= (window_start + visible_rows)) {
+        window_start = index_selected - visible_rows + 1;
+    }
+    if (window_start > (note_count - visible_rows)) {
+        window_start = note_count - visible_rows;
+    }
+    if (window_start < 0) {
+        window_start = 0;
+    }
+
+    for (int i = 0; i < visible_rows; i++) {
+        int note = window_start + i;
+        if (note >= note_count) {
+            break;
+        }
+        char value[48];
+        snprintf(value, sizeof(value), "%.4s %.3s - %s blocks",
+            cpakfs_path_strings[note].gamecode, cpakfs_path_strings[note].ext,
+            controller_pak_name_notes_bank_size[note]);
+        ui_components_nextui_list_row_draw(y + (i * NEXTUI_PAK_ROW_HEIGHT), NEXTUI_PAK_ROW_HEIGHT,
+            cpakfs_path_strings[note].filename, value, note == index_selected);
+    }
+
+    bool can_backup = has_mem && !corrupted_pak && use_rtc;
+    if (has_mem && corrupted_pak) {
+        ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+            { "B", "BACK" },
+            { "A", "FORMAT" },
+        }, 2);
+        return;
+    }
+
+    if (can_backup) {
+        ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
+            { "Z", "BACKUP PAK" },
+            { "R", "OPTIONS" },
+        }, 2);
+    }
+    if (can_backup && note_count > 0) {
+        ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+            { "B", "BACK" },
+            { "A", "BACKUP NOTE" },
+        }, 2);
+    } else {
+        ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+            { "B", "BACK" },
+        }, 1);
+    }
+}
+
 static void draw (menu_t *menu, surface_t *d) {
     rdpq_attach(d, NULL);
 
     ui_components_background_draw();
 
+    if (theme_is_nextui()) {
+        draw_nextui_pak(menu);
+        ui_components_context_menu_draw(&options_context_menu);
+    } else {
     char status_text[64];
     if (!use_rtc) {
         snprintf(status_text, sizeof(status_text), "No RTC");
@@ -738,6 +841,8 @@ static void draw (menu_t *menu, surface_t *d) {
         "%s",
         status_text
     );
+
+    }
 
     if (error_message_displayed) {
         ui_components_messagebox_draw(

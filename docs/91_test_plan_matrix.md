@@ -144,6 +144,7 @@ This matrix verifies that the menu displays correctly at boot and when launching
 - [ ] Music player: format summary, play queue and seek bar behave as in the classic look
 - [ ] Image viewer: per-folder background survives entering and leaving the viewer
 - [ ] Settings: NextUI tab strip, Left/Right switches tabs, A steps choices (Background Music Track cycles all four), PAL60 confirms, R opens reset/remove-background options
+- [ ] Controller Pak manager: NextUI port tabs, status line, note rows, A note / Z Pak backups, R options, corrupted Pak offers format
 - [ ] Device Information: NextUI tab strip across Menu/Flashcart/N64 Info, B returns to Settings from any tab, Z diagnostics hint only when supported
 - [ ] Image viewer: JPEG files (`games/Wallpaper.jpg` fixture) are listed as images, open with the NextUI loader and hints, and survive Show Only Supported Files
 - [ ] Box art larger than the documented limits is scaled to fit instead of falling back to the placeholder

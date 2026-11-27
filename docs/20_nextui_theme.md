@@ -162,6 +162,10 @@ Collections can have art like folders do: the **Collections** entry itself uses 
 sd:/Collections/.media/01) Racing.png
 ```
 
+### Controller Pak manager
+
+The Controller Pak manager keeps its upstream layout of one tab per controller port with the selected Pak's notes listed underneath, drawn in the NextUI style: a port tab strip (`Left`/`Right` switch ports), a status line with the free blocks (or why backups are unavailable), and one row per note with its name on the left and game code, extension and block count on the right. `A` backs up the selected note, `Z` backs up the whole Pak, `R` opens the restore, delete and format options, and `B` goes back; a corrupted Pak offers `A` to format it instead.
+
 ### Music player
 
 Playing an MP3 under the NextUI theme shows the cleaned track name as the title (scrolling like the browser's selected row when it is too wide for the screen, unless Title Pills is on), then label/value rows for elapsed time and length, average bitrate and samplerate. The player itself is the menu's shared audio player, so the format summary, play queue and seek bar behave exactly as they do with the classic look; only the layout differs.

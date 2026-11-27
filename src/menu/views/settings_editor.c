@@ -803,21 +803,7 @@ static void draw_nextui (menu_t *menu, surface_t *d) {
         const char *value = row ? setting_row_value(menu, row) : ">";
         float y = list_y + (i * NEXTUI_SETTINGS_ROW_HEIGHT);
 
-        if (row_index == selected_row) {
-            ui_components_nextui_pill_draw(NEXTUI_LIST_X, y, VISIBLE_AREA_WIDTH, NEXTUI_SETTINGS_ROW_HEIGHT, theme_accent_color());
-            float name_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, label);
-            ui_components_nextui_pill_draw(NEXTUI_LIST_X, y, name_w + (NEXTUI_BUTTON_PADDING * 2), NEXTUI_SETTINGS_ROW_HEIGHT, theme_color(THEME_COLOR_MAIN));
-            ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_BLACK, NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y, 0, NEXTUI_SETTINGS_ROW_HEIGHT, ALIGN_LEFT, label);
-        } else {
-            ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_DEFAULT, NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y, 0, NEXTUI_SETTINGS_ROW_HEIGHT, ALIGN_LEFT, label);
-        }
-
-        float value_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, value);
-        ui_components_nextui_pill_text_draw(
-            FNT_NEXTUI_SMALL, (row_index == selected_row) ? STL_DEFAULT : STL_GRAY,
-            VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING - value_w, y, 0, NEXTUI_SETTINGS_ROW_HEIGHT,
-            ALIGN_LEFT, value
-        );
+        ui_components_nextui_list_row_draw(y, NEXTUI_SETTINGS_ROW_HEIGHT, label, value, row_index == selected_row);
     }
 
     const char *description = nextui_row_description(tab, selected_row);

@@ -276,6 +276,23 @@ float ui_components_nextui_tabs_draw (const char **labels, int count, int select
     return y + NEXTUI_PILL_HEIGHT;
 }
 
+void ui_components_nextui_list_row_draw (float y, float h, const char *label, const char *value, bool selected) {
+    float label_x = NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING;
+    if (selected) {
+        ui_components_nextui_pill_draw(NEXTUI_LIST_X, y, VISIBLE_AREA_WIDTH, h, theme_accent_color());
+        float label_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, label);
+        ui_components_nextui_pill_draw(NEXTUI_LIST_X, y, label_w + (NEXTUI_BUTTON_PADDING * 2), h, theme_color(THEME_COLOR_MAIN));
+    }
+    ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, selected ? STL_BLACK : STL_DEFAULT,
+        label_x, y, 0, h, ALIGN_LEFT, label);
+
+    if (value && value[0]) {
+        float value_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, value);
+        ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, selected ? STL_DEFAULT : STL_GRAY,
+            VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING - value_w, y, 0, h, ALIGN_LEFT, value);
+    }
+}
+
 static void body_text_vdraw (float y, menu_font_type_t font, char *fmt, va_list va) {
     char buffer[1024];
     size_t nbytes = sizeof(buffer);

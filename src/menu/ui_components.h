@@ -646,4 +646,18 @@ float ui_components_nextui_title_draw (float max_width, const char *text);
  */
 float ui_components_nextui_tabs_draw (const char **labels, int count, int selected, float y);
 
+/**
+ * @brief Draw a selectable full-width list row: label on the left, value on the right.
+ *
+ * The selected row gets the accent pill with the label in a main-color pill,
+ * matching the NextUI settings list.
+ *
+ * @param y Top of the row.
+ * @param h Row height.
+ * @param label Text drawn on the left.
+ * @param value Text drawn right-aligned (may be empty).
+ * @param selected Whether this row is highlighted.
+ */
+void ui_components_nextui_list_row_draw (float y, float h, const char *label, const char *value, bool selected);
+
 #endif /* UI_COMPONENTS_H__ */
