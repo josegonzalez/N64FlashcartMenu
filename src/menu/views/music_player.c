@@ -768,6 +768,60 @@ static void process (menu_t *menu) {
     }
 }
 
+#define NEXTUI_QUEUE_ROW_HEIGHT (30)
+
+/**
+ * @brief The NextUI play queue: theme-font rows beside the cover art, with
+ *        the playing track in the main-color selection pill and the rest gray.
+ *        Long names are ellipsized; the screen title above already scrolls.
+ */
+static void draw_nextui_queue (menu_t *menu, int *queue_indices, int queue_count, int queue_current,
+                               int queue_x, int queue_w, int area_y, int area_h) {
+    if (queue_count <= 0 || !queue_indices) {
+        return;
+    }
+
+    int rows = area_h / NEXTUI_QUEUE_ROW_HEIGHT;
+    if (rows < 1) rows = 1;
+    int start = 0;
+    if (queue_count > rows && queue_current >= 0) {
+        start = queue_current - 1;
+        if (start > queue_count - rows) start = queue_count - rows;
+        if (start < 0) start = 0;
+    }
+    int shown = (queue_count - start < rows) ? (queue_count - start) : rows;
+    float y = area_y + ((area_h - (shown * NEXTUI_QUEUE_ROW_HEIGHT)) / 2);
+
+    for (int i = start; i < start + shown; i++) {
+        int bidx = queue_indices[i];
+        int cache_idx = -1;
+        for (int c = 0; c < queue_cache_count; c++) {
+            if (queue_cache[c].browser_idx == bidx) {
+                cache_idx = c;
+                break;
+            }
+        }
+
+        char name_buf[160];
+        if (cache_idx >= 0) {
+            queue_entry_name(menu, cache_idx, name_buf, sizeof(name_buf));
+        } else {
+            theme_display_name(menu->browser.list[bidx].name, name_buf, sizeof(name_buf));
+        }
+
+        float text_max = queue_w - (NEXTUI_BUTTON_PADDING * 2);
+        if (i == queue_current) {
+            float text_w = ui_components_nextui_text_width(FNT_NEXTUI_TINY, name_buf);
+            if (text_w > text_max) text_w = text_max;
+            ui_components_nextui_pill_draw(queue_x, y, text_w + (NEXTUI_BUTTON_PADDING * 2),
+                NEXTUI_QUEUE_ROW_HEIGHT, theme_color(THEME_COLOR_MAIN));
+        }
+        ui_components_nextui_pill_text_draw(FNT_NEXTUI_TINY, (i == queue_current) ? STL_BLACK : STL_GRAY,
+            queue_x + NEXTUI_BUTTON_PADDING, y, text_max, NEXTUI_QUEUE_ROW_HEIGHT, ALIGN_LEFT, name_buf);
+        y += NEXTUI_QUEUE_ROW_HEIGHT;
+    }
+}
+
 static void draw (menu_t *menu, surface_t *d) {
     rdpq_attach(d, NULL);
 
@@ -1042,6 +1096,11 @@ static void draw (menu_t *menu, surface_t *d) {
                        : png_decoder_get_progress();
         char buf[16];
         snprintf(buf, sizeof(buf), "%d%%", (int)(progress * 100));
+        if (theme_is_nextui()) {
+            float buf_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, buf);
+            ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_GRAY,
+                art_x + ((art_size - buf_w) / 2), art_y + (art_size / 2) - 15, 0, 30, ALIGN_LEFT, buf);
+        } else {
         rdpq_text_printn(
             &(rdpq_textparms_t) {
                 .style_id = STL_GRAY,
@@ -1052,9 +1111,14 @@ static void draw (menu_t *menu, surface_t *d) {
             art_x, art_y + art_size / 2,
             buf, strlen(buf)
         );
+        }
     }
 
     /* Render queue list */
+    if (theme_is_nextui()) {
+        draw_nextui_queue(menu, queue_indices, queue_count, queue_current, queue_x, queue_w,
+                          art_size > 0 ? art_y : content_top, art_size > 0 ? art_size : content_h);
+    } else
     if (queue_count > 0 && queue_indices) {
         for (int i = window_start; i < window_end; i++) {
             int bidx = queue_indices[i];
@@ -1200,6 +1264,15 @@ static void draw (menu_t *menu, surface_t *d) {
 
     int time_y = SEEKBAR_Y + 18;
 
+    if (theme_is_nextui()) {
+        // The NextUI seekbar is a filled pill; the times sit just below it.
+        float times_y = SEEKBAR_Y + SEEKBAR_HEIGHT + 2;
+        float duration_w = ui_components_nextui_text_width(FNT_NEXTUI_TINY, duration_str);
+        ui_components_nextui_pill_text_draw(FNT_NEXTUI_TINY, STL_GRAY,
+            SEEKBAR_X + NEXTUI_BUTTON_MARGIN, times_y, 0, 30, ALIGN_LEFT, elapsed_str);
+        ui_components_nextui_pill_text_draw(FNT_NEXTUI_TINY, STL_GRAY,
+            SEEKBAR_X + SEEKBAR_WIDTH - NEXTUI_BUTTON_MARGIN - duration_w, times_y, 0, 30, ALIGN_LEFT, duration_str);
+    } else {
     rdpq_text_printn(
         &(rdpq_textparms_t) { .style_id = STL_DEFAULT },
         FNT_DEFAULT,
@@ -1217,6 +1290,7 @@ static void draw (menu_t *menu, surface_t *d) {
         ticker_x, time_y,
         duration_str, strlen(duration_str)
     );
+    }
 
     if (theme_is_nextui()) {
         char clean_name[256];
