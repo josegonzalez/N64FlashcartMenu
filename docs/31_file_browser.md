@@ -20,7 +20,7 @@ Without an Expansion Pak, the browser caps a directory listing at 1024 entries a
 
 ### Recognised emulator ROM types
 
-Alongside N64 ROMs, disk images, saves, cheats, patches, images, music, text and archives, the browser recognises emulator ROMs with the extensions `nes`, `sfc`, `smc`, `gb`, `gbc`, `sms`, `gg`, `sg`, `chf`, `rzx`, `mx1`, `mx2` and `emu`. These count as supported files, so they stay visible when [Show Only Supported Files](./32_menu_settings.md#show-only-supported-files) is enabled.
+Alongside N64 ROMs, disk images, saves, cheats, patches, images, music, text and archives, the browser recognises emulator ROMs with the extensions `nes`, `sfc`, `smc`, `gb`, `gbc`, `sms`, `gg`, `sg`, `chf`, `rzx`, `mx1`, `mx2` and `emu`. These count as supported files, so they stay visible when [Show Only Supported Files](./32_menu_settings.md#show-only-supported-files) is enabled. Images can be PNG or JPEG (`png`, `jpg`, `jpeg`) and open in the image viewer.
 ### Usage Instructions
 
 <!-- Maybe all the Control pages could be merged into this section? -->

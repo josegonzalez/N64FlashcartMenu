@@ -77,6 +77,10 @@ Makes the file browser wrap around when you scroll past the first or last entry 
 
 The NextUI theme always wraps at the list edges, regardless of this setting - wrapping is part of the theme's navigation feel. The setting still applies to the NextUI browser when fast-scrolling with the C buttons.
 
+### Show Full ROM Descriptions
+
+On the General tab. When a game's `metadata.ini` names a full description file (`long-desc`), pressing `Down` on its ROM load screen opens the complete text in a scrollable viewer; `B` returns to the load screen. The classic load screen marks such games with `... ▼` after the short description, and the NextUI load screen shows a `Down: full description` cue. This setting is OFF by default.
+
 ### Remove Background
 
 Clears a background image previously set from the image viewer. See [Background Images](./16_background_images.md).
