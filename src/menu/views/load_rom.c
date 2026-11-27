@@ -1100,7 +1100,8 @@ static void process (menu_t *menu) {
 }
 
 static bool load_value_dimmed (const char *value) {
-    return (strcmp(value, "Not used") == 0) || (strcmp(value, "Off") == 0) || (strcmp(value, "Not required") == 0);
+    return (strcmp(value, "Not used") == 0) || (strcmp(value, "Off") == 0) ||
+        (strcmp(value, "Unused") == 0) || (strcmp(value, "Unspecified") == 0);
 }
 
 /**
