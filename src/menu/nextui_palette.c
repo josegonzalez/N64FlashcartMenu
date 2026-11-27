@@ -132,7 +132,7 @@ static int scan_folder (path_t *dir, bool builtin, nextui_palette_t *list, int c
 int nextui_palettes_scan (const char *storage_prefix, nextui_palette_t *list, int max) {
     int count = 0;
 
-    path_t *builtin_dir = path_create("rom:/palettes");
+    path_t *builtin_dir = path_create("rom:/menu/builtin-palettes");
     count = scan_folder(builtin_dir, true, list, count, max);
     path_free(builtin_dir);
 

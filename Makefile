@@ -193,12 +193,13 @@ $(FILESYSTEM_DIR)/menu/sprites/%.sprite: $(ASSETS_DIR)/images/%.png
 	@mkdir -p $(dir $@)
 	@$(N64_MKSPRITE) $(MKSPRITE_FLAGS) -o $(dir $@) "$<"
 
-# Built-in NextUI color palettes, baked to rom:/palettes.
+# Built-in NextUI color palettes, baked to rom:/menu/builtin-palettes (under
+# the browser-hidden /menu folder, beside upstream's menu fonts and sprites).
 FILESYSTEM += nextui-palettes
 nextui-palettes:
-	@echo "    [PALETTES] $(FILESYSTEM_DIR)/palettes"
-	@mkdir -p $(FILESYSTEM_DIR)/palettes
-	@cp $(ASSETS_DIR)/palettes/*.txt $(FILESYSTEM_DIR)/palettes/
+	@echo "    [PALETTES] $(FILESYSTEM_DIR)/menu/builtin-palettes"
+	@mkdir -p $(FILESYSTEM_DIR)/menu/builtin-palettes
+	@cp $(ASSETS_DIR)/palettes/*.txt $(FILESYSTEM_DIR)/menu/builtin-palettes/
 .PHONY: nextui-palettes
 
 # Test fixture support: TEST_FS=1 bakes tests/fixtures into the ROM filesystem
