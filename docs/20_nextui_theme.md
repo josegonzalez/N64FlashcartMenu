@@ -99,7 +99,7 @@ With the NextUI theme active, pressing `Start` opens a full-screen settings scre
 - `Left`/`Right` switch tabs.
 - `Up`/`Down` select a row.
 - `A` changes the value, stepping to the next choice (for example the four Background Music Track choices). PAL60 Mode asks for confirmation first, because it can blank some displays.
-- `A` opens rows that lead to other screens: Menu Colors on the General tab, Date-Time Settings and Device Information on the System tab.
+- `A` opens rows that lead to other screens: Menu Colors on the General tab, Date-Time Settings, Controller Pak Manager and Device Information on the System tab.
 - `B` returns to the screen Settings was opened from.
 - `R` opens the options menu, which offers a reset to defaults and removing the background image.
 
@@ -164,7 +164,7 @@ sd:/Collections/.media/01) Racing.png
 
 ### Controller Pak manager
 
-The Controller Pak manager keeps its upstream layout of one tab per controller port with the selected Pak's notes listed underneath, drawn in the NextUI style: a port tab strip (`Left`/`Right` switch ports), a status line with the free blocks (or why backups are unavailable), and one row per note with its name on the left and game code, extension and block count on the right. `A` backs up the selected note, `Z` backs up the whole Pak, `R` opens the restore, delete and format options, and `B` goes back; a corrupted Pak offers `A` to format it instead.
+The Controller Pak manager (Settings, System tab) keeps its upstream layout of one tab per controller port with the selected Pak's notes listed underneath, drawn in the NextUI style: a port tab strip (`Left`/`Right` switch ports), a status line with the free blocks (or why backups are unavailable), and one row per note with its name on the left and game code, extension and block count on the right. `A` backs up the selected note, `Z` backs up the whole Pak, `R` opens the restore, delete and format options, and `B` returns to Settings; a corrupted Pak offers `A` to format it instead.
 
 ### Music player
 

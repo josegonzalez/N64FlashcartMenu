@@ -578,6 +578,7 @@ static const nextui_view_row_t nextui_general_views[] = {
 
 static const nextui_view_row_t nextui_system_views[] = {
     { "Date-Time Settings", "Adjust the real time clock", MENU_MODE_RTC },
+    { "Controller Pak Manager", "Back up, restore and format Controller Paks", MENU_MODE_CONTROLLER_PAKFS },
     { "Device Information", "Menu, flashcart and console details", MENU_MODE_CREDITS },
 };
 

@@ -27,6 +27,9 @@ static const char *controller_tabs[] = {
     "Controller 4",
 };
 
+/** @brief Under NextUI the manager opens from Settings; B returns to where it was opened. */
+static menu_mode_t nextui_pak_origin_mode = MENU_MODE_BROWSER;
+
 static int16_t controller_selected;
 static int16_t index_selected;
 static int note_count;
@@ -522,6 +525,9 @@ static void process (menu_t *menu) {
                 }
                 sound_play_effect(SFX_EXIT);
                 menu->next_mode = MENU_MODE_BROWSER;
+                if (theme_is_nextui()) {
+                    menu->next_mode = nextui_pak_origin_mode;
+                }
             } else if (menu->actions.options && use_rtc && has_mem) {
                 sound_play_effect(SFX_SETTING);
                 ui_components_context_menu_show(&options_context_menu);
@@ -656,6 +662,9 @@ static void process (menu_t *menu) {
                 if (menu->actions.back) {
                     sound_play_effect(SFX_EXIT);
                     menu->next_mode = MENU_MODE_BROWSER;
+                    if (theme_is_nextui()) {
+                        menu->next_mode = nextui_pak_origin_mode;
+                    }
                 } else if (menu->actions.enter) {
                     sound_play_effect(SFX_ENTER);
                     show_format_controller_pak_confirm_message = true;
@@ -974,6 +983,9 @@ static void draw (menu_t *menu, surface_t *d) {
 }
 
 void view_controller_pakfs_init (menu_t *menu) {
+    if (menu->previous_mode == MENU_MODE_SETTINGS_EDITOR || menu->previous_mode == MENU_MODE_BROWSER) {
+        nextui_pak_origin_mode = menu->previous_mode;
+    }
     ctr_p_data_loop = false;
     controller_selected = 0;
     index_selected = 0;
