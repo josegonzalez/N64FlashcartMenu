@@ -164,8 +164,10 @@ def main():
 
     # A homebrew ROM whose .meta sidecar is a ZIP with embedded art: box art
     # front/back, a cart art front and a screenshot. The load screen must
-    # prefer these over SD-card metadata art and cycle through all four.
-    make_rom(os.path.join(homebrew_dir, "Embedded Art Demo.z64"), "Embedded Art Demo", "NEAE")
+    # prefer these over SD-card metadata art and cycle through all four. The
+    # game code follows the homebrew xEDx convention, which the built-in game
+    # database never matches.
+    make_rom(os.path.join(homebrew_dir, "Embedded Art Demo.z64"), "Embedded Art Demo", "NEDE")
     make_embedded_meta(os.path.join(homebrew_dir, "Embedded Art Demo.meta"), "Embedded Art Demo")
 
     # Note: .media/Homebrew.sprite is a checked-in fixture generated with
