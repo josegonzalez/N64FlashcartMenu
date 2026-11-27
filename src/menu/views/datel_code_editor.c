@@ -299,10 +299,12 @@ void cheat_code_list_draw (cheat_file_code_t *list, int entries, int selected) {
                 ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_DEFAULT, NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y, 0, NEXTUI_SETTINGS_ROW_HEIGHT, ALIGN_LEFT, str_buffer);
             }
 
+            // Values follow the settings list: theme list text on the selected
+            // row's accent pill, and elsewhere "Off" dimmed like unused values.
             const char *state_text = entry->enabled ? "On" : "Off";
             float state_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, state_text);
             ui_components_nextui_pill_text_draw(
-                FNT_NEXTUI_SMALL, entry->enabled ? STL_GREEN : STL_RED,
+                FNT_NEXTUI_SMALL, (entry_index == selected || entry->enabled) ? STL_DEFAULT : STL_GRAY,
                 VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING - state_w, y, 0, NEXTUI_SETTINGS_ROW_HEIGHT,
                 ALIGN_LEFT, state_text
             );
