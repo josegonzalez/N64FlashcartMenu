@@ -141,7 +141,7 @@ This matrix verifies that the menu displays correctly at boot and when launching
 - [ ] Load screen: `Clear RDRAM on boot` is absent from the eight-slot ledger but settable from the `R` options menu
 - [ ] Load screen: Players reads `metadata.ini` `num-players` when above one, otherwise the game database
 - [ ] Expansion Pak warning renders inside the NextUI messagebox and A continues / B cancels
-- [ ] Music player: title, elapsed/length, bitrate and samplerate rows render over the shared audio player
+- [ ] Music player: title, artist/album/year and format lines sit above the cover art and queue without overlapping them (`Menu Jingle.mp3` fixture)
 - [ ] Music player: format summary, play queue and seek bar behave as in the classic look
 - [ ] Image viewer: per-folder background survives entering and leaving the viewer
 - [ ] Settings: NextUI tab strip, Left/Right switches tabs, A steps choices (Background Music Track cycles all four), PAL60 confirms, R opens reset/remove-background options

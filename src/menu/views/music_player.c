@@ -217,6 +217,12 @@ static void cover_cache_blit_params (void) {
     int crop = (iw < ih) ? iw : ih;
     cover_disp_size = (avail_h < COVER_ART_MAX_SIZE) ? avail_h : COVER_ART_MAX_SIZE;
     if (cover_disp_size > crop) cover_disp_size = crop;
+    if (theme_is_nextui()) {
+        // The NextUI header (title, artist and format lines) starts the
+        // art/queue block lower, so the cover gets less height.
+        int nextui_avail_h = bar_top - (VISIBLE_AREA_Y0 + NEXTUI_MUSIC_CONTENT_TOP) - 16;
+        if (cover_disp_size > nextui_avail_h) cover_disp_size = nextui_avail_h;
+    }
 }
 
 /** Get the memory budget for cover art decode, based on free heap. */
@@ -835,6 +841,8 @@ static void draw (menu_t *menu, surface_t *d) {
     sanitize_rdpq_text(safe_ticker, ticker_str, sizeof(safe_ticker));
     size_t ticker_len = strlen(safe_ticker);
 
+    /* NextUI draws its own artist and format lines below its title. */
+    if (!theme_is_nextui()) {
     if (ticker_len > 0) {
         /* Measure actual pixel width */
         rdpq_textmetrics_t metrics = rdpq_text_printn(
@@ -920,6 +928,7 @@ static void draw (menu_t *menu, surface_t *d) {
             tech_str, strlen(tech_str)
         );
     }
+    }
 
     /* Build the queue view using the pre-built music index map */
     int queue_count = 0;
@@ -944,6 +953,9 @@ static void draw (menu_t *menu, surface_t *d) {
 
     /* Compute the content area between ticker and seekbar */
     int content_top = VISIBLE_AREA_Y0 + CONTENT_TOP_OFFSET;
+    if (theme_is_nextui()) {
+        content_top = VISIBLE_AREA_Y0 + NEXTUI_MUSIC_CONTENT_TOP;
+    }
     int content_bottom = SEEKBAR_Y - BORDER_THICKNESS - CONTENT_BOTTOM_PAD;
     int content_h = content_bottom - content_top;
 
@@ -1218,18 +1230,21 @@ static void draw (menu_t *menu, surface_t *d) {
             ui_components_nextui_title_draw(0, clean_name);
         }
 
-        char formatted_elapsed_length[40];
-        char formatted_bitrate[24];
-        char formatted_samplerate[24];
-        snprintf(formatted_elapsed_length, sizeof(formatted_elapsed_length), "%s / %s", elapsed_str, duration_str);
-        snprintf(formatted_bitrate, sizeof(formatted_bitrate), "%.0f kbps", audioplayer_get_bitrate() / 1000);
-        snprintf(formatted_samplerate, sizeof(formatted_samplerate), "%d Hz", audioplayer_get_samplerate());
-
-        float row_y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + (NEXTUI_BUTTON_MARGIN * 2);
-        float right_edge = VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING;
-        ui_components_nextui_row_draw(row_y + (0 * 32), "Elapsed / length", formatted_elapsed_length, right_edge);
-        ui_components_nextui_row_draw(row_y + (1 * 32), "Average bitrate", formatted_bitrate, right_edge);
-        ui_components_nextui_row_draw(row_y + (2 * 32), "Samplerate", formatted_samplerate, right_edge);
+        // Artist, album and year under the title, then the format line;
+        // elapsed and total time sit on the seekbar.
+        float line_y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + 2;
+        if (ticker_str[0]) {
+            ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_DEFAULT,
+                NEXTUI_LIST_X + NEXTUI_BUTTON_MARGIN, line_y,
+                VISIBLE_AREA_WIDTH - (NEXTUI_BUTTON_MARGIN * 2), 30, ALIGN_LEFT, ticker_str);
+        }
+        char nextui_format[64];
+        const char *nextui_ext = strrchr(menu->browser.entry->name, '.');
+        snprintf(nextui_format, sizeof(nextui_format), "%d Hz \xC2\xB7" " %.0f kbps \xC2\xB7" " %s",
+            audioplayer_get_samplerate(), (double)(audioplayer_get_bitrate() / 1000),
+            (nextui_ext && strcasecmp(nextui_ext, ".flac") == 0) ? "FLAC" : "MP3");
+        ui_components_nextui_pill_text_draw(FNT_NEXTUI_TINY, STL_GRAY,
+            NEXTUI_LIST_X + NEXTUI_BUTTON_MARGIN, line_y + 26, 0, 30, ALIGN_LEFT, nextui_format);
     }
 
     if (theme_is_nextui()) {

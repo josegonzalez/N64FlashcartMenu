@@ -398,6 +398,9 @@
 #define NEXTUI_HINT_Y                   (VISIBLE_AREA_Y1 - NEXTUI_PILL_HEIGHT)
 /** @brief Height of a settings list row (pixels). */
 #define NEXTUI_SETTINGS_ROW_HEIGHT      (40)
+
+/** @brief Music player: top of the art/queue block below the NextUI title, artist and format lines. */
+#define NEXTUI_MUSIC_CONTENT_TOP        (104)
 /** @brief Maximum width of browser box art (45% of screen width). */
 #define NEXTUI_ART_MAX_WIDTH            (288)
 /** @brief Maximum height of browser box art (60% of screen height). */
