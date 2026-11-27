@@ -132,14 +132,34 @@ void ui_components_file_list_set_nextui_margins(float right_margin, float top_ro
  * @param list Pointer to the list of file entries.
  * @param entries Number of entries in the list.
  * @param selected Index of the currently selected entry.
+ * @param visible_items Upper bound on rows (the NextUI grid may show fewer).
+ * @param column_header Optional gray header row drawn above the entries.
+ * @param empty_message Optional text replacing "empty folder".
  */
-static void nextui_file_list_draw(entry_t *list, int entries, int selected) {
+static void nextui_file_list_draw(entry_t *list, int entries, int selected, int visible_items,
+                                  const char *column_header, const char *empty_message) {
+    float list_y = NEXTUI_LIST_Y;
+    int row_count = NEXTUI_ROW_COUNT;
+    if (column_header) {
+        ui_components_nextui_pill_text_draw(
+            FNT_NEXTUI_SMALL, STL_GRAY,
+            NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, list_y,
+            VISIBLE_AREA_WIDTH - (NEXTUI_BUTTON_PADDING * 2), NEXTUI_PILL_HEIGHT,
+            ALIGN_LEFT, column_header
+        );
+        list_y += NEXTUI_PILL_HEIGHT;
+        row_count--;
+    }
+    if (visible_items > 0 && visible_items < row_count) {
+        row_count = visible_items;
+    }
+
     if (entries == 0) {
         ui_components_nextui_pill_text_draw(
             FNT_NEXTUI_SMALL, STL_GRAY,
-            NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, NEXTUI_LIST_Y,
+            NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, list_y,
             VISIBLE_AREA_WIDTH - (NEXTUI_BUTTON_PADDING * 2), NEXTUI_PILL_HEIGHT,
-            ALIGN_LEFT, "empty folder"
+            ALIGN_LEFT, empty_message ? empty_message : "empty folder"
         );
         return;
     }
@@ -147,24 +167,24 @@ static void nextui_file_list_draw(entry_t *list, int entries, int selected) {
     if (selected < nextui_window_start) {
         nextui_window_start = selected;
     }
-    if (selected >= (nextui_window_start + NEXTUI_ROW_COUNT)) {
-        nextui_window_start = selected - NEXTUI_ROW_COUNT + 1;
+    if (selected >= (nextui_window_start + row_count)) {
+        nextui_window_start = selected - row_count + 1;
     }
-    if (nextui_window_start > (entries - NEXTUI_ROW_COUNT)) {
-        nextui_window_start = entries - NEXTUI_ROW_COUNT;
+    if (nextui_window_start > (entries - row_count)) {
+        nextui_window_start = entries - row_count;
     }
     if (nextui_window_start < 0) {
         nextui_window_start = 0;
     }
 
-    for (int row = 0; row < NEXTUI_ROW_COUNT; row++) {
+    for (int row = 0; row < row_count; row++) {
         int entry_index = nextui_window_start + row;
         if (entry_index >= entries) {
             break;
         }
 
         entry_t *entry = &list[entry_index];
-        float y = NEXTUI_LIST_Y + (row * NEXTUI_PILL_HEIGHT);
+        float y = list_y + (row * NEXTUI_PILL_HEIGHT);
 
         // NextUI-style clean name (extension and tags stripped); the raw
         // filename is kept when cleaning would collide with another entry.
@@ -236,7 +256,7 @@ void ui_components_file_list_draw(
     const char *empty_message
 ) {
     if (theme_is_nextui()) {
-        nextui_file_list_draw(list, entries, selected);
+        nextui_file_list_draw(list, entries, selected, visible_items, column_header, empty_message);
         return;
     }
 
