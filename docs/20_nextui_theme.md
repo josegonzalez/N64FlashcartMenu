@@ -159,7 +159,7 @@ sd:/Collections/.media/01) Racing.png
 
 ### Music player
 
-Playing an MP3 under the NextUI theme shows the cleaned track name as the title, then label/value rows for elapsed time and length, average bitrate and samplerate. The player itself is the menu's shared audio player, so the format summary, play queue and seek bar behave exactly as they do with the classic look; only the layout differs.
+Playing an MP3 under the NextUI theme shows the cleaned track name as the title (scrolling like the browser's selected row when it is too wide for the screen, unless Title Pills is on), then label/value rows for elapsed time and length, average bitrate and samplerate. The player itself is the menu's shared audio player, so the format summary, play queue and seek bar behave exactly as they do with the classic look; only the layout differs.
 
 ### The load screen
 

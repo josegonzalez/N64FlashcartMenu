@@ -1209,7 +1209,14 @@ static void draw (menu_t *menu, surface_t *d) {
     if (theme_is_nextui()) {
         char clean_name[256];
         theme_display_name(menu->browser.entry->name, clean_name, sizeof(clean_name));
-        ui_components_nextui_title_draw(0, clean_name);
+        // A bare title too wide for the screen marquee-scrolls like the
+        // browser's selected row; the accent pill keeps its clamped title.
+        if (!theme_title_pill() && ui_components_nextui_text_width(FNT_NEXTUI_LARGE, clean_name) > VISIBLE_AREA_WIDTH) {
+            ui_components_nextui_marquee_text_draw(FNT_NEXTUI_LARGE, STL_NEXTUI_HINT,
+                NEXTUI_LIST_X, VISIBLE_AREA_Y0 - 8, VISIBLE_AREA_WIDTH, NEXTUI_PILL_HEIGHT + 16, clean_name);
+        } else {
+            ui_components_nextui_title_draw(0, clean_name);
+        }
 
         char formatted_elapsed_length[40];
         char formatted_bitrate[24];
