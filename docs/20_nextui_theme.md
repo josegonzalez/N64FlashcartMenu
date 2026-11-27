@@ -92,15 +92,16 @@ Full-screen background images are supported in two ways:
 
 ### Settings
 
-With the NextUI theme active, pressing `Start` opens a full-screen settings list styled like a native NextUI pak: setting names on the left, values on the right, with the selected row highlighted by an accent pill. `Start` works from the browser as well as the History, Favorites and collections screens, and `B` returns to whichever screen Settings was opened from, keeping your place in the list.
+With the NextUI theme active, pressing `Start` opens a full-screen settings screen styled like a native NextUI pak. It uses the same General, Browser, Audio and System tabs as the classic Settings Editor (plus Beta on builds with beta settings), shown as a strip of tab pills under the title with the current tab in the accent color. Each tab lists setting names on the left and values on the right, with the selected row highlighted by an accent pill and a one-line description underneath. `Start` works from the browser as well as the History, Favorites and collections screens, and `B` returns to whichever screen Settings was opened from, keeping your place in each tab.
 
 ![NextUI theme settings](images/nextui_settings.png)
 
+- `Left`/`Right` switch tabs.
 - `Up`/`Down` select a row.
-- `A`, `Left` or `Right` change the value.
-- `A` opens rows that lead to other screens (Date-Time Settings, Menu Information, Flashcart Information, N64 Information).
+- `A` changes the value, stepping to the next choice (for example the four Background Music Track choices). PAL60 Mode asks for confirmation first, because it can blank some displays.
+- `A` opens rows that lead to other screens: Menu Colors on the General tab, Date-Time Settings and Device Information on the System tab.
 - `B` returns to the screen Settings was opened from.
-- `R` offers a reset to defaults.
+- `R` opens the options menu, which offers a reset to defaults and removing the background image.
 
 ### Display names
 

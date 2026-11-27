@@ -255,17 +255,33 @@ float ui_components_nextui_title_draw (float max_width, const char *text) {
     return text_w;
 }
 
-void ui_components_nextui_body_text_draw (menu_font_type_t font, char *fmt, ...) {
+float ui_components_nextui_tabs_draw (const char **labels, int count, int selected, float y) {
+    float x = NEXTUI_LIST_X;
+    for (int i = 0; i < count; i++) {
+        float pill_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, labels[i]) + (NEXTUI_BUTTON_PADDING * 2);
+        if (i == selected) {
+            ui_components_nextui_pill_draw(x, y, pill_w, NEXTUI_PILL_HEIGHT, theme_accent_color());
+        }
+        ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, (i == selected) ? STL_NEXTUI_HINT : STL_GRAY,
+            x + NEXTUI_BUTTON_PADDING, y, 0, NEXTUI_PILL_HEIGHT, ALIGN_LEFT, labels[i]);
+        x += pill_w;
+    }
+
+    // The NextUI font has no arrow glyphs; spell the switch buttons out.
+    const char *cue = "Left / Right";
+    float cue_w = ui_components_nextui_text_width(FNT_NEXTUI_TINY, cue);
+    ui_components_nextui_pill_text_draw(FNT_NEXTUI_TINY, STL_GRAY,
+        VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING - cue_w, y, 0, NEXTUI_PILL_HEIGHT, ALIGN_LEFT, cue);
+
+    return y + NEXTUI_PILL_HEIGHT;
+}
+
+static void body_text_vdraw (float y, menu_font_type_t font, char *fmt, va_list va) {
     char buffer[1024];
     size_t nbytes = sizeof(buffer);
-
-    va_list va;
-    va_start(va, fmt);
     char *formatted = vasnprintf(buffer, &nbytes, fmt, va);
-    va_end(va);
 
     float x = NEXTUI_LIST_X + NEXTUI_BUTTON_MARGIN;
-    float y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + (NEXTUI_BUTTON_MARGIN * 2);
 
     rdpq_text_printn(
         &(rdpq_textparms_t) {
@@ -286,6 +302,20 @@ void ui_components_nextui_body_text_draw (menu_font_type_t font, char *fmt, ...)
     if (formatted != buffer) {
         free(formatted);
     }
+}
+
+void ui_components_nextui_body_text_draw (menu_font_type_t font, char *fmt, ...) {
+    va_list va;
+    va_start(va, fmt);
+    body_text_vdraw(VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + (NEXTUI_BUTTON_MARGIN * 2), font, fmt, va);
+    va_end(va);
+}
+
+void ui_components_nextui_body_text_draw_at (float y, menu_font_type_t font, char *fmt, ...) {
+    va_list va;
+    va_start(va, fmt);
+    body_text_vdraw(y, font, fmt, va);
+    va_end(va);
 }
 
 void ui_components_nextui_row_draw (float y, const char *label, const char *value, float right_edge) {

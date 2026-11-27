@@ -24,7 +24,6 @@ static int selected_settings_rows[SETTINGS_TAB_COUNT];
 static int pending_settings_tab;
 static int pending_settings_row;
 static int pending_setting_choice;
-static int nextui_selected_row = 0;
 
 #ifdef FEATURE_AUTOLOAD_ROM_ENABLED
 static void set_loading_progress_bar_enabled_type (menu_t *menu, void *arg) {
@@ -560,87 +559,140 @@ static void populate_settings_list(menu_t *menu, const settings_tab_t *tab) {
 }
 
 
-/** @brief Kind of a NextUI settings row. */
-typedef enum {
-    ROW_TOGGLE, /**< Boolean setting toggled with A / left / right */
-    ROW_THEME,  /**< The Classic/NextUI theme selector */
-    ROW_VIEW,   /**< Opens another view (RTC, credits, info screens) */
-} settings_row_kind_t;
+/*
+ * NextUI settings: the same tabs and rows as the classic editor above, drawn
+ * in the NextUI style. A NextUI row is either one of the shared tab rows or a
+ * NextUI-only link to another view.
+ */
 
-/** @brief One row of the NextUI settings list. */
+/** @brief A NextUI-only row that opens another view. */
 typedef struct {
-    const char *name;
+    const char *label;
     const char *description;
-    settings_row_kind_t kind;
-    bool (*get)(menu_t *menu);
-    void (*set)(menu_t *menu, void *arg);
     menu_mode_t view_mode;
-} nextui_settings_row_t;
+} nextui_view_row_t;
 
-static bool get_protected_entries (menu_t *menu) { return menu->settings.show_protected_entries; }
-static bool get_show_only_supported_files (menu_t *menu) { return menu->settings.show_only_supported_files; }
-static bool get_soundfx_enabled (menu_t *menu) { return menu->settings.soundfx_enabled; }
-static bool get_bgm_enabled (menu_t *menu) { return menu->settings.bgm_enabled; }
-static bool get_use_saves_folder (menu_t *menu) { return menu->settings.use_saves_folder; }
-static bool get_show_saves_folder (menu_t *menu) { return menu->settings.show_saves_folder; }
-static bool get_show_save_files (menu_t *menu) { return menu->settings.show_save_files; }
-static bool get_show_cheat_files (menu_t *menu) { return menu->settings.show_cheat_files; }
-static bool get_pal60 (menu_t *menu) { return menu->settings.pal60_enabled; }
-#ifdef FEATURE_AUTOLOAD_ROM_ENABLED
-static bool get_loading_progress_bar (menu_t *menu) { return menu->settings.loading_progress_bar_enabled; }
-#else
-static bool get_rom_fast_reboot (menu_t *menu) { return menu->settings.rom_fast_reboot_enabled; }
-#endif
-#ifdef BETA_SETTINGS
-static bool get_show_browser_file_extensions (menu_t *menu) { return menu->settings.show_browser_file_extensions; }
-static bool get_show_browser_rom_tags (menu_t *menu) { return menu->settings.show_browser_rom_tags; }
-static bool get_rumble_enabled (menu_t *menu) { return menu->settings.rumble_enabled; }
-#endif
+static const nextui_view_row_t nextui_general_views[] = {
+    { "Menu Colors", "Choose a palette or edit the theme colors", MENU_MODE_NEXTUI_COLORS },
+};
 
-static const nextui_settings_row_t nextui_rows[] = {
-    { "Date-Time Settings", "Adjust the real time clock", ROW_VIEW, NULL, NULL, MENU_MODE_RTC },
-    { "Menu Information", "Version and credits", ROW_VIEW, NULL, NULL, MENU_MODE_CREDITS },
-    { "Flashcart Information", "Details about the flashcart", ROW_VIEW, NULL, NULL, MENU_MODE_FLASHCART },
-    { "N64 Information", "Details about the console", ROW_VIEW, NULL, NULL, MENU_MODE_SYSTEM_INFO },
-    { "Menu Theme", "Switch between the Classic and NextUI look", ROW_THEME, NULL, set_theme_type, 0 },
-    { "Menu Colors", "Choose a palette or edit the theme colors", ROW_VIEW, NULL, NULL, MENU_MODE_NEXTUI_COLORS },
-    { "Show Hidden Files", "Show system files and hidden entries in the browser", ROW_TOGGLE, get_protected_entries, set_protected_entries_type, 0 },
-    { "Show Only Supported Files", "Hide files the menu cannot load or open", ROW_TOGGLE, get_show_only_supported_files, set_show_only_supported_files_type, 0 },
-    { "Sound Effects", "Play sounds when navigating the menu", ROW_TOGGLE, get_soundfx_enabled, set_soundfx_enabled_type, 0 },
-    { "Background Music", "Play music while in the menu", ROW_TOGGLE, get_bgm_enabled, set_bgm_enabled_type, 0 },
-    { "Use Saves Folder", "Store ROM saves in a separate saves folder", ROW_TOGGLE, get_use_saves_folder, set_use_saves_folder_type, 0 },
-    { "Show Saves Folder", "Show the saves folder in the browser", ROW_TOGGLE, get_show_saves_folder, set_show_saves_folder_type, 0 },
-    { "Show Save Files", "Show save files in the browser", ROW_TOGGLE, get_show_save_files, set_show_save_files_type, 0 },
-    { "Show Cheat Files", "Show cheat files in the browser", ROW_TOGGLE, get_show_cheat_files, set_show_cheat_files_type, 0 },
-    { "PAL60 Mode", "Use a 60 Hz signal on PAL consoles. May blank some displays", ROW_TOGGLE, get_pal60, set_pal60_type, 0 },
-#ifdef FEATURE_AUTOLOAD_ROM_ENABLED
-    { "ROM Loading Bar", "Show a progress bar while loading a ROM", ROW_TOGGLE, get_loading_progress_bar, set_loading_progress_bar_enabled_type, 0 },
-#else
-    { "Fast Reboot ROM", "Reset button reloads the last game instead of the menu", ROW_TOGGLE, get_rom_fast_reboot, set_use_rom_fast_reboot_enabled_type, 0 },
-#endif
+static const nextui_view_row_t nextui_system_views[] = {
+    { "Date-Time Settings", "Adjust the real time clock", MENU_MODE_RTC },
+    { "Device Information", "Menu, flashcart and console details", MENU_MODE_CREDITS },
+};
+
+/** @brief NextUI-only rows appended after each shared tab's rows. */
+static const struct {
+    const nextui_view_row_t *rows;
+    int count;
+} nextui_tab_views[SETTINGS_TAB_COUNT] = {
+    { nextui_general_views, SETTINGS_ROW_COUNT(nextui_general_views) },
+    { NULL, 0 },
+    { NULL, 0 },
+    { nextui_system_views, SETTINGS_ROW_COUNT(nextui_system_views) },
 #ifdef BETA_SETTINGS
-    { "Hide ROM Extensions", "Hide file extensions in the browser", ROW_TOGGLE, get_show_browser_file_extensions, set_show_browser_file_extensions_type, 0 },
-    { "Hide ROM Tags", "Hide region and version tags in the browser", ROW_TOGGLE, get_show_browser_rom_tags, set_show_browser_rom_tags_type, 0 },
-    { "Rumble Feedback", "Rumble on menu actions", ROW_TOGGLE, get_rumble_enabled, set_rumble_enabled_type, 0 },
+    { NULL, 0 },
 #endif
 };
 
-#define NEXTUI_SETTINGS_ROW_TOTAL (sizeof(nextui_rows) / sizeof(nextui_rows[0]))
+/** @brief Helper text shown under the list, keyed by the shared row label. */
+static const struct {
+    const char *label;
+    const char *description;
+} nextui_row_descriptions[] = {
+    { "Default Directory", "Folder the browser opens on boot" },
+    { "Menu Theme", "Switch between the Classic and NextUI look" },
+    { "Use Saves Folder", "Store ROM saves in a separate saves folder" },
+    { "Wrap File List", "Wrap the cursor around at the ends of lists" },
+    { "Show Hidden Files", "Show system files and hidden entries in the browser" },
+    { "Only Supported Files", "Hide files the menu cannot load or open" },
+    { "Show Saves Folder", "Show the saves folder in the browser" },
+    { "Show Save Files", "Show save files in the browser" },
+    { "Show Cheat Files", "Show cheat files in the browser" },
+    { "Sound Effects", "Play sounds when navigating the menu" },
+    { "Background Music", "Play music while in the menu" },
+    { "Background Music Track", "The track played while Background Music is on" },
+    { "PAL60 Mode", "Use a 60 Hz signal on PAL consoles. May blank some displays" },
+    { "Autoload ROM", "Set from a game's options menu" },
+    { "ROM Loading Bar", "Show a progress bar while loading a ROM" },
+    { "Fast Reboot ROM", "Reset button reloads the last game instead of the menu" },
+    { "Show ROM Extensions", "Show file extensions in the browser" },
+    { "Show ROM Tags", "Show region and version tags in the browser" },
+    { "Rumble Feedback", "Rumble on menu actions" },
+};
 
-static void nextui_row_activate (menu_t *menu, const nextui_settings_row_t *row) {
-    switch (row->kind) {
-        case ROW_TOGGLE:
-            row->set(menu, (void *)(uintptr_t)(!row->get(menu)));
-            sound_play_effect(SFX_SETTING);
-            break;
-        case ROW_THEME:
-            row->set(menu, (void *)(uintptr_t)(!theme_is_nextui()));
-            sound_play_effect(SFX_SETTING);
-            break;
-        case ROW_VIEW:
-            menu->next_mode = row->view_mode;
-            sound_play_effect(SFX_ENTER);
-            break;
+static int nextui_selected_tab = 0;
+static int nextui_selected_rows[SETTINGS_TAB_COUNT];
+
+static int nextui_tab_row_count (int tab) {
+    return settings_tabs[tab].row_count + nextui_tab_views[tab].count;
+}
+
+/** @brief The shared row at a NextUI row index, or NULL for a view row. */
+static const settings_row_t *nextui_shared_row (int tab, int index) {
+    return (index < settings_tabs[tab].row_count) ? &settings_tabs[tab].rows[index] : NULL;
+}
+
+static const nextui_view_row_t *nextui_view_row (int tab, int index) {
+    int view_index = index - settings_tabs[tab].row_count;
+    if (view_index < 0 || view_index >= nextui_tab_views[tab].count) {
+        return NULL;
+    }
+    return &nextui_tab_views[tab].rows[view_index];
+}
+
+static const char *nextui_row_label (int tab, int index) {
+    const settings_row_t *row = nextui_shared_row(tab, index);
+    return row ? row->label : nextui_view_row(tab, index)->label;
+}
+
+static const char *nextui_row_description (int tab, int index) {
+    const nextui_view_row_t *view = nextui_view_row(tab, index);
+    if (view) {
+        return view->description;
+    }
+    const char *label = nextui_shared_row(tab, index)->label;
+    for (size_t i = 0; i < SETTINGS_ROW_COUNT(nextui_row_descriptions); i++) {
+        if (strcmp(nextui_row_descriptions[i].label, label) == 0) {
+            return nextui_row_descriptions[i].description;
+        }
+    }
+    return NULL;
+}
+
+/** @brief The next choice after the current one, wrapping at the end. */
+static int nextui_next_choice (menu_t *menu, const settings_row_t *row) {
+    int next = row->choices->get_default_selection(menu) + 1;
+    if (row->choices->list[next].text == NULL) {
+        next = 0;
+    }
+    return next;
+}
+
+static void nextui_row_activate (menu_t *menu, int tab, int index) {
+    const nextui_view_row_t *view = nextui_view_row(tab, index);
+    if (view) {
+        menu->next_mode = view->view_mode;
+        sound_play_effect(SFX_ENTER);
+        return;
+    }
+
+    const settings_row_t *row = nextui_shared_row(tab, index);
+    if (row->choices) {
+        int next = nextui_next_choice(menu, row);
+        if (row->description) {
+            // Rows carrying a warning (PAL60) keep the shared confirmation.
+            pending_settings_tab = tab;
+            pending_settings_row = index;
+            pending_setting_choice = next;
+            show_setting_change_confirmation = true;
+        } else {
+            row->choices->list[next].action(menu, row->choices->list[next].arg);
+        }
+        sound_play_effect(SFX_SETTING);
+    } else if (row->action) {
+        row->action(menu, NULL);
+        sound_play_effect(SFX_SETTING);
     }
 }
 
@@ -661,26 +713,53 @@ static void process_nextui (menu_t *menu) {
         return;
     }
 
-    int count = NEXTUI_SETTINGS_ROW_TOTAL;
+    if (show_setting_change_confirmation) {
+        if (menu->actions.enter) {
+            if (pending_remove_background) {
+                remove_background_image(menu, NULL);
+            } else {
+                const settings_row_t *row = &settings_tabs[pending_settings_tab].rows[pending_settings_row];
+                row->choices->list[pending_setting_choice].action(menu, row->choices->list[pending_setting_choice].arg);
+            }
+            pending_remove_background = false;
+            show_setting_change_confirmation = false;
+            sound_play_effect(SFX_SETTING);
+        } else if (menu->actions.back) {
+            pending_remove_background = false;
+            show_setting_change_confirmation = false;
+            sound_play_effect(SFX_EXIT);
+        }
+        return;
+    }
+
+    if (ui_components_context_menu_process(menu, &options_context_menu)) {
+        return;
+    }
+
+    int tab = nextui_selected_tab;
+    int count = nextui_tab_row_count(tab);
+    int *selected = &nextui_selected_rows[tab];
 
     if (menu->actions.go_up) {
-        nextui_selected_row = (nextui_selected_row > 0) ? (nextui_selected_row - 1) : (count - 1);
+        *selected = (*selected > 0) ? (*selected - 1) : (count - 1);
         sound_play_effect(SFX_CURSOR);
     } else if (menu->actions.go_down) {
-        nextui_selected_row = (nextui_selected_row < (count - 1)) ? (nextui_selected_row + 1) : 0;
+        *selected = (*selected < (count - 1)) ? (*selected + 1) : 0;
         sound_play_effect(SFX_CURSOR);
-    } else if (menu->actions.enter || menu->actions.go_left || menu->actions.go_right) {
-        const nextui_settings_row_t *row = &nextui_rows[nextui_selected_row];
-        if (row->kind == ROW_VIEW && !menu->actions.enter) {
-            // Left/right only cycles values; views open with A.
-        } else {
-            nextui_row_activate(menu, row);
-        }
+    } else if (menu->actions.go_left) {
+        nextui_selected_tab = (nextui_selected_tab + SETTINGS_TAB_COUNT - 1) % SETTINGS_TAB_COUNT;
+        sound_play_effect(SFX_SETTING);
+    } else if (menu->actions.go_right) {
+        nextui_selected_tab = (nextui_selected_tab + 1) % SETTINGS_TAB_COUNT;
+        sound_play_effect(SFX_SETTING);
+    } else if (menu->actions.enter) {
+        nextui_row_activate(menu, tab, *selected);
     } else if (menu->actions.back) {
         menu->next_mode = nextui_origin_mode;
         sound_play_effect(SFX_EXIT);
     } else if (menu->actions.options) {
-        show_message_reset_settings = true;
+        sound_play_effect(SFX_SETTING);
+        ui_components_context_menu_show(&options_context_menu);
     }
 }
 
@@ -691,16 +770,20 @@ static void draw_nextui (menu_t *menu, surface_t *d) {
 
     ui_components_nextui_title_draw(0, "Settings");
 
-    int count = NEXTUI_SETTINGS_ROW_TOTAL;
-    int list_y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + NEXTUI_BUTTON_MARGIN;
+    int tab = nextui_selected_tab;
+    int count = nextui_tab_row_count(tab);
+    int selected_row = nextui_selected_rows[tab];
+
+    float tabs_end = ui_components_nextui_tabs_draw(settings_tab_labels, SETTINGS_TAB_COUNT, tab, VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + NEXTUI_BUTTON_MARGIN);
+    int list_y = tabs_end + NEXTUI_BUTTON_MARGIN;
     int visible_rows = (NEXTUI_HINT_Y - NEXTUI_BUTTON_MARGIN - NEXTUI_SETTINGS_ROW_HEIGHT - list_y) / NEXTUI_SETTINGS_ROW_HEIGHT;
 
     static int window_start = 0;
-    if (nextui_selected_row < window_start) {
-        window_start = nextui_selected_row;
+    if (selected_row < window_start) {
+        window_start = selected_row;
     }
-    if (nextui_selected_row >= (window_start + visible_rows)) {
-        window_start = nextui_selected_row - visible_rows + 1;
+    if (selected_row >= (window_start + visible_rows)) {
+        window_start = selected_row - visible_rows + 1;
     }
     if (window_start > (count - visible_rows)) {
         window_start = count - visible_rows;
@@ -715,57 +798,86 @@ static void draw_nextui (menu_t *menu, surface_t *d) {
             break;
         }
 
-        const nextui_settings_row_t *row = &nextui_rows[row_index];
+        const char *label = nextui_row_label(tab, row_index);
+        const settings_row_t *row = nextui_shared_row(tab, row_index);
+        const char *value = row ? setting_row_value(menu, row) : ">";
         float y = list_y + (i * NEXTUI_SETTINGS_ROW_HEIGHT);
 
-        const char *value = "";
-        switch (row->kind) {
-            case ROW_TOGGLE: value = row->get(menu) ? "On" : "Off"; break;
-            case ROW_THEME: value = theme_is_nextui() ? "NextUI" : "Classic"; break;
-            case ROW_VIEW: value = ">"; break;
-        }
-
-        if (row_index == nextui_selected_row) {
+        if (row_index == selected_row) {
             ui_components_nextui_pill_draw(NEXTUI_LIST_X, y, VISIBLE_AREA_WIDTH, NEXTUI_SETTINGS_ROW_HEIGHT, theme_accent_color());
-            float name_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, row->name);
+            float name_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, label);
             ui_components_nextui_pill_draw(NEXTUI_LIST_X, y, name_w + (NEXTUI_BUTTON_PADDING * 2), NEXTUI_SETTINGS_ROW_HEIGHT, theme_color(THEME_COLOR_MAIN));
-            ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_BLACK, NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y, 0, NEXTUI_SETTINGS_ROW_HEIGHT, ALIGN_LEFT, row->name);
+            ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_BLACK, NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y, 0, NEXTUI_SETTINGS_ROW_HEIGHT, ALIGN_LEFT, label);
         } else {
-            ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_DEFAULT, NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y, 0, NEXTUI_SETTINGS_ROW_HEIGHT, ALIGN_LEFT, row->name);
+            ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_DEFAULT, NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, y, 0, NEXTUI_SETTINGS_ROW_HEIGHT, ALIGN_LEFT, label);
         }
 
         float value_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, value);
         ui_components_nextui_pill_text_draw(
-            FNT_NEXTUI_SMALL, (row_index == nextui_selected_row) ? STL_DEFAULT : STL_GRAY,
+            FNT_NEXTUI_SMALL, (row_index == selected_row) ? STL_DEFAULT : STL_GRAY,
             VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING - value_w, y, 0, NEXTUI_SETTINGS_ROW_HEIGHT,
             ALIGN_LEFT, value
         );
     }
 
-    const nextui_settings_row_t *selected = &nextui_rows[nextui_selected_row];
-    if (selected->description) {
-        float desc_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, selected->description);
+    const char *description = nextui_row_description(tab, selected_row);
+    if (description) {
+        float desc_w = ui_components_nextui_text_width(FNT_NEXTUI_SMALL, description);
         ui_components_nextui_pill_text_draw(
             FNT_NEXTUI_SMALL, STL_GRAY,
             DISPLAY_CENTER_X - (desc_w / 2), NEXTUI_HINT_Y - NEXTUI_SETTINGS_ROW_HEIGHT - NEXTUI_BUTTON_MARGIN, 0, NEXTUI_SETTINGS_ROW_HEIGHT,
-            ALIGN_LEFT, selected->description
+            ALIGN_LEFT, description
         );
     }
 
     ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
-        { "R", "RESET" },
+        { "R", "OPTIONS" },
     }, 1);
 
-    ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
-        { "B", "BACK" },
-        { "A", "CHANGE" },
-    }, 2);
+    const settings_row_t *selected = nextui_shared_row(tab, selected_row);
+    const char *enter_label = NULL;
+    if (!selected) {
+        enter_label = "OPEN";
+    } else if (selected->choices || selected->action) {
+        enter_label = "CHANGE";
+    }
+    if (enter_label) {
+        ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+            { "B", "BACK" },
+            { "A", enter_label },
+        }, 2);
+    } else {
+        ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+            { "B", "BACK" },
+        }, 1);
+    }
+
+    ui_components_context_menu_draw(&options_context_menu);
 
     if (show_message_reset_settings) {
         ui_components_messagebox_draw(
             "Reset settings?\n\n"
             "A: Yes, B: Back"
         );
+    } else if (show_setting_change_confirmation) {
+        if (pending_remove_background) {
+            ui_components_messagebox_draw(
+                "Remove the background image?\n\n"
+                "A: Yes        B: No"
+            );
+        } else {
+            const settings_row_t *row = &settings_tabs[pending_settings_tab].rows[pending_settings_row];
+            int current_value = row->choices->get_default_selection(menu);
+            ui_components_messagebox_draw(
+                "Change %s from %s to %s?\n\n"
+                "%s\n\n"
+                "A: Yes        B: No",
+                row->label,
+                row->choices->list[current_value].text,
+                row->choices->list[pending_setting_choice].text,
+                row->description
+            );
+        }
     }
 
     rdpq_detach_show();

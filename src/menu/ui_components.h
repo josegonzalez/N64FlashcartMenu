@@ -606,6 +606,16 @@ void ui_components_nextui_panel_draw (float x0, float y0, float x1, float y1, co
 void ui_components_nextui_body_text_draw (menu_font_type_t font, char *fmt, ...);
 
 /**
+ * @brief Draw left-aligned body text starting at a given y (e.g. below a tab strip).
+ *
+ * @param y Top of the text box.
+ * @param font The font to draw with.
+ * @param fmt Format string for the text.
+ * @param ... Additional arguments for the format string.
+ */
+void ui_components_nextui_body_text_draw_at (float y, menu_font_type_t font, char *fmt, ...);
+
+/**
  * @brief Draw a non-interactive label/value row (NextUI info screens).
  *
  * @param y Top coordinate of the row.
@@ -623,5 +633,17 @@ void ui_components_nextui_row_draw (float y, const char *label, const char *valu
  * @return Width of the drawn text (capped at max_width).
  */
 float ui_components_nextui_title_draw (float max_width, const char *text);
+
+/**
+ * @brief Draw a NextUI tab strip: the current tab in an accent pill, the
+ *        others as gray text, with a "Left / Right" cue at the right edge.
+ *
+ * @param labels Tab labels.
+ * @param count Number of tabs.
+ * @param selected Index of the current tab.
+ * @param y Top of the strip.
+ * @return Bottom of the strip.
+ */
+float ui_components_nextui_tabs_draw (const char **labels, int count, int selected, float y);
 
 #endif /* UI_COMPONENTS_H__ */
