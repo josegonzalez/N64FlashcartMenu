@@ -219,6 +219,16 @@ def main():
     # Supported Files filter.
     make_background(os.path.join(GAMES_DIR, "Wallpaper.jpg"))
 
+    # A short tagged MP3 so the music player can be captured in both themes
+    # (DEV_INITIAL_ENTRY's default entry name). Requires ffmpeg.
+    subprocess.run([
+        "ffmpeg", "-y", "-loglevel", "error",
+        "-f", "lavfi", "-i", "sine=frequency=440:duration=6",
+        "-metadata", "title=Menu Jingle", "-metadata", "artist=Fixture Band",
+        "-metadata", "album=Fixture Sounds", "-metadata", "date=2026",
+        "-b:a", "64k", os.path.join(GAMES_DIR, "Menu Jingle.mp3"),
+    ], check=True)
+
     # Metadata-scheme fallback art for Super Mario 64 (game code NSME).
     metadata_dir = os.path.join(MENU_DIR, "metadata", "N", "S", "M", "E")
     os.makedirs(metadata_dir, exist_ok=True)
