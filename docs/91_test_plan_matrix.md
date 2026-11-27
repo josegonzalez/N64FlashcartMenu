@@ -124,7 +124,7 @@ This matrix verifies that the menu displays correctly at boot and when launching
 - [ ] Load screen: description hero (3-line hard cut), byline, icon ledger with dimmed rows, player-count icons
 - [ ] Load screen: game database values with `metadata.ini` overrides (players, publisher, description)
 - [ ] Load screen: box art panel, Left/Right image cycling with hint only when 2+ images, NO IMAGE placeholder
-- [ ] Load screen: with Show Full ROM Descriptions on, GoldenEye shows the `DOWN MORE` hint, Down opens the full text, B returns to the load screen (History/Favorites/collection origin kept); no `▼` glyph in the NextUI hero
+- [ ] Load screen: with Show Full ROM Descriptions on, GoldenEye shows the `Down: full description` cue as the hero's third line, Down opens the full text, B returns to the load screen (History/Favorites/collection origin kept); no `▼` glyph in the NextUI hero
 - [ ] Load screen: images embedded in a `.meta` ZIP (box art, cart art, screenshots) load first and cycle with Left/Right (`Homebrew/Embedded Art Demo` fixture)
 - [ ] Load screen: classic theme layout unchanged
 - [ ] Hint groups render one pill per button pair on all NextUI screens

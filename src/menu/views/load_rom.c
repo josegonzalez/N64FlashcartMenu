@@ -1136,19 +1136,10 @@ static bool nextui_has_full_description (menu_t *menu) {
 static void draw_nextui_load (menu_t *menu) {
     load_icons_load();
 
-    // Header: the top hint group first, then the title in the space it leaves
-    // (the group is one or two pills depending on the full description).
-    float hints_width;
-    if (nextui_has_full_description(menu)) {
-        hints_width = ui_components_nextui_hint_group_draw_top(true, (ui_components_nextui_hint_t []) {
-            { "DOWN", "MORE" },
-            { "START", "INFO" },
-        }, 2);
-    } else {
-        hints_width = ui_components_nextui_hint_group_draw_top(true, (ui_components_nextui_hint_t []) {
-            { "START", "INFO" },
-        }, 1);
-    }
+    // Header: the top hint group first, then the title in the space it leaves.
+    float hints_width = ui_components_nextui_hint_group_draw_top(true, (ui_components_nextui_hint_t []) {
+        { "START", "INFO" },
+    }, 1);
     char clean_name[256];
     theme_display_name(rom_filename, clean_name, sizeof(clean_name));
     ui_components_nextui_title_draw(VISIBLE_AREA_WIDTH - hints_width - (NEXTUI_BUTTON_MARGIN * 2), clean_name);
@@ -1158,15 +1149,23 @@ static void draw_nextui_load (menu_t *menu) {
     LOAD_LAYOUT_ASSERT(NEXTUI_LOAD_MARGIN, NEXTUI_LOAD_HERO_Y,
         NEXTUI_LOAD_MARGIN + NEXTUI_LOAD_DESC_W,
         NEXTUI_LOAD_HERO_Y + (NEXTUI_LOAD_DESC_LINES * NEXTUI_LOAD_DESC_LINE_H));
+    // With a full description available, its cue takes the third line.
+    bool full_description = nextui_has_full_description(menu);
+    int description_lines = full_description ? (NEXTUI_LOAD_DESC_LINES - 1) : NEXTUI_LOAD_DESC_LINES;
     rdpq_text_printn(&(rdpq_textparms_t) {
         .style_id = STL_DEFAULT,
         .width = NEXTUI_LOAD_DESC_W,
         // A few px of slack so the box bound never drops the last line.
-        .height = (NEXTUI_LOAD_DESC_LINES * NEXTUI_LOAD_DESC_LINE_H) + 8,
+        .height = (description_lines * NEXTUI_LOAD_DESC_LINE_H) + 8,
         .align = ALIGN_LEFT,
         .valign = VALIGN_TOP,
         .wrap = WRAP_WORD,
     }, FNT_NEXTUI_SMALL, NEXTUI_LOAD_MARGIN, NEXTUI_LOAD_HERO_Y, description, strlen(description));
+    if (full_description) {
+        ui_components_nextui_pill_text_draw(FNT_NEXTUI_TINY, STL_GRAY,
+            NEXTUI_LOAD_MARGIN, NEXTUI_LOAD_HERO_Y + (description_lines * NEXTUI_LOAD_DESC_LINE_H),
+            0, NEXTUI_LOAD_DESC_LINE_H, ALIGN_LEFT, "Down: full description");
+    }
 
     // Developer / Publisher / Released as a definition list under the
     // description, mirroring the ledger's label/value style.
