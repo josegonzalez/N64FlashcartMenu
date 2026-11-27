@@ -103,6 +103,10 @@ With the NextUI theme active, pressing `Start` opens a full-screen settings scre
 - `B` returns to the screen Settings was opened from.
 - `R` opens the options menu, which offers a reset to defaults and removing the background image.
 
+### Device information
+
+**Device Information** (Settings, System tab) shows the menu's Menu Info, Flashcart Info and N64 Info tabs under a single title, with the same tab strip as Settings: `Left`/`Right` switch tabs, `Z` shows the open-source licenses on Menu Info or the diagnostics on Flashcart Info when the cart supports them, and `B` returns to the screen Device Information was opened from, whichever tab you are on.
+
 ### Display names
 
 The browser cleans up file names the same way NextUI does: file extensions and trailing tag groups like `(USA)` or `[!]` are hidden, so `GoldenEye 007 (USA).z64` shows as `GoldenEye 007`. When two entries would end up with the same cleaned name (for example the same game in two formats), both show their full filename so they stay distinguishable. A selected name too long for its row scrolls horizontally (marquee) instead of being cut off. The History, Favorites and collection screens clean names the same way.

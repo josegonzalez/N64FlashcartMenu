@@ -143,6 +143,8 @@ This matrix verifies that the menu displays correctly at boot and when launching
 - [ ] Music player: title, elapsed/length, bitrate and samplerate rows render over the shared audio player
 - [ ] Music player: format summary, play queue and seek bar behave as in the classic look
 - [ ] Image viewer: per-folder background survives entering and leaving the viewer
+- [ ] Settings: NextUI tab strip, Left/Right switches tabs, A steps choices (Background Music Track cycles all four), PAL60 confirms, R opens reset/remove-background options
+- [ ] Device Information: NextUI tab strip across Menu/Flashcart/N64 Info, B returns to Settings from any tab, Z diagnostics hint only when supported
 - [ ] Image viewer: JPEG files (`games/Wallpaper.jpg` fixture) are listed as images, open with the NextUI loader and hints, and survive Show Only Supported Files
 - [ ] Box art larger than the documented limits is scaled to fit instead of falling back to the placeholder
 - [ ] Jumper Pak (4MB): directory listings cap at 1024 entries and archives at 512, with an Expansion Pak hint (**not emulator-testable** - ares reports expanded memory)- [ ] Marquee scrolling of long selected names

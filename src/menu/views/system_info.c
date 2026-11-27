@@ -47,7 +47,7 @@ static void process (menu_t *menu) {
         menu->next_mode = MENU_MODE_CREDITS;
     } else if (menu->actions.back) {
         sound_play_effect(SFX_EXIT);
-        menu->next_mode = (menu->previous_mode == MENU_MODE_SETTINGS_EDITOR) ? MENU_MODE_SETTINGS_EDITOR : MENU_MODE_BROWSER;
+        menu->next_mode = device_info_back_mode(menu);
     }
 }
 
@@ -58,9 +58,12 @@ static void draw (menu_t *menu, surface_t *d) {
 
     if (theme_is_nextui()) {
         ui_components_layout_draw();
-        ui_components_nextui_title_draw(0, "N64 Information");
+        ui_components_nextui_title_draw(0, "Device Information");
+        float content_y = ui_components_nextui_tabs_draw(info_tabs, 3, 2,
+            VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + NEXTUI_BUTTON_MARGIN) + NEXTUI_BUTTON_MARGIN;
 
-        ui_components_nextui_body_text_draw(
+        ui_components_nextui_body_text_draw_at(
+            content_y,
             FNT_NEXTUI_SMALL,
             "Expansion PAK is %sinserted\n"
             "\n"
@@ -135,6 +138,7 @@ static void draw (menu_t *menu, surface_t *d) {
 
 
 void view_system_info_init (menu_t *menu) {
+    device_info_track_origin(menu);
     // Nothing to initialize (yet)
 }
 

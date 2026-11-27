@@ -448,6 +448,23 @@ void view_extract_file_display(menu_t *menu, surface_t *display);
  */
 void menu_show_error(menu_t *menu, char *error_message);
 
+/** @brief Whether a mode is one of the Device Information tabs. */
+static inline bool device_info_is_tab (menu_mode_t mode) {
+    return (mode == MENU_MODE_CREDITS) || (mode == MENU_MODE_FLASHCART) || (mode == MENU_MODE_SYSTEM_INFO);
+}
+
+/** @brief Record where Device Information was opened from (call from each tab's init). */
+static inline void device_info_track_origin (menu_t *menu) {
+    if (!device_info_is_tab(menu->previous_mode)) {
+        menu->device_info_origin_mode = menu->previous_mode;
+    }
+}
+
+/** @brief Where B leaves Device Information to: Settings when opened from there, else the browser. */
+static inline menu_mode_t device_info_back_mode (menu_t *menu) {
+    return (menu->device_info_origin_mode == MENU_MODE_SETTINGS_EDITOR) ? MENU_MODE_SETTINGS_EDITOR : MENU_MODE_BROWSER;
+}
+
 /** @} */ /* view */
 
 #endif // VIEWS_H__

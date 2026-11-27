@@ -5,6 +5,8 @@
 
 This information display has three tabs. Use `D-Pad Left` and `D-Pad Right` to switch between Menu Credits, Flashcart Information, and N64 Information.
 
+Under the [NextUI theme](./20_nextui_theme.md#device-information) the same three tabs open from **Device Information** on the Settings screen's System tab, drawn with a NextUI tab strip.
+
 ### Menu Credits
 This tab shows the menu version, build date, developer credits, and licensing information. Press `L` or `Z` to see the open-source libraries used by the menu.
 

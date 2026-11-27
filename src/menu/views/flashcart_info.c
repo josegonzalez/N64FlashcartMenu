@@ -98,7 +98,7 @@ static void process (menu_t *menu) {
         menu->next_mode = MENU_MODE_SYSTEM_INFO;
     } else if (menu->actions.back) {
         sound_play_effect(SFX_EXIT);
-        menu->next_mode = (menu->previous_mode == MENU_MODE_SETTINGS_EDITOR) ? MENU_MODE_SETTINGS_EDITOR : MENU_MODE_BROWSER;
+        menu->next_mode = device_info_back_mode(menu);
     } else if (menu->actions.lz_context && has_extra_info) {
         show_extra_info_message = !show_extra_info_message;
         sound_play_effect(SFX_SETTING);
@@ -116,20 +116,22 @@ static void draw (menu_t *menu, surface_t *d) {
 
     if (theme_is_nextui()) {
         ui_components_layout_draw();
-        ui_components_nextui_title_draw(0, "Flashcart Information");
+        ui_components_nextui_title_draw(0, "Device Information");
+        float content_y = ui_components_nextui_tabs_draw(info_tabs, 3, 1,
+            VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + NEXTUI_BUTTON_MARGIN) + NEXTUI_BUTTON_MARGIN;
 
-        float row_y = VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + (NEXTUI_BUTTON_MARGIN * 2);
+        float row_y = content_y;
         float right_edge = VISIBLE_AREA_X1 - NEXTUI_BUTTON_PADDING;
-        ui_components_nextui_row_draw(row_y + (0 * 30), "Type", format_cart_type(), right_edge);
-        ui_components_nextui_row_draw(row_y + (1 * 30), "Firmware version", format_cart_version(), right_edge);
-        ui_components_nextui_row_draw(row_y + (2.5 * 30), "Virtual 64DD", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_64DD)), right_edge);
-        ui_components_nextui_row_draw(row_y + (3.5 * 30), "Real Time Clock", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_RTC)), right_edge);
-        ui_components_nextui_row_draw(row_y + (4.5 * 30), "USB Debugging", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_USB)), right_edge);
-        ui_components_nextui_row_draw(row_y + (5.5 * 30), "Automatic CIC", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_AUTO_CIC)), right_edge);
-        ui_components_nextui_row_draw(row_y + (6.5 * 30), "Region Detection", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_AUTO_REGION)), right_edge);
-        ui_components_nextui_row_draw(row_y + (7.5 * 30), "Save Writeback", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_SAVE_WRITEBACK)), right_edge);
-        ui_components_nextui_row_draw(row_y + (8.5 * 30), "Auto F/W Updates", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_BIOS_UPDATE_FROM_MENU)), right_edge);
-        ui_components_nextui_row_draw(row_y + (9.5 * 30), "Fast ROM Reboots", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_ROM_REBOOT_FAST)), right_edge);
+        ui_components_nextui_row_draw(row_y + (0 * 26), "Type", format_cart_type(), right_edge);
+        ui_components_nextui_row_draw(row_y + (1 * 26), "Firmware version", format_cart_version(), right_edge);
+        ui_components_nextui_row_draw(row_y + (2.5 * 26), "Virtual 64DD", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_64DD)), right_edge);
+        ui_components_nextui_row_draw(row_y + (3.5 * 26), "Real Time Clock", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_RTC)), right_edge);
+        ui_components_nextui_row_draw(row_y + (4.5 * 26), "USB Debugging", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_USB)), right_edge);
+        ui_components_nextui_row_draw(row_y + (5.5 * 26), "Automatic CIC", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_AUTO_CIC)), right_edge);
+        ui_components_nextui_row_draw(row_y + (6.5 * 26), "Region Detection", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_AUTO_REGION)), right_edge);
+        ui_components_nextui_row_draw(row_y + (7.5 * 26), "Save Writeback", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_SAVE_WRITEBACK)), right_edge);
+        ui_components_nextui_row_draw(row_y + (8.5 * 26), "Auto F/W Updates", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_BIOS_UPDATE_FROM_MENU)), right_edge);
+        ui_components_nextui_row_draw(row_y + (9.5 * 26), "Fast ROM Reboots", format_boolean_type(flashcart_has_feature(FLASHCART_FEATURE_ROM_REBOOT_FAST)), right_edge);
     } else {
     ui_components_tabs_draw(info_tabs, 3, 1, 162.0f);
     ui_components_layout_draw_tabbed();
@@ -173,6 +175,11 @@ static void draw (menu_t *menu, surface_t *d) {
     }
 
     if (theme_is_nextui()) {
+        if (has_extra_info) {
+            ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
+                { "Z", "DIAGNOSTICS" },
+            }, 1);
+        }
         ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
             { "B", "BACK" },
         }, 1);
@@ -192,13 +199,15 @@ static void draw (menu_t *menu, surface_t *d) {
     );
     }
 
-    if (has_extra_info) {
-        ui_components_actions_bar_text_draw(
-            STL_DEFAULT,
-            ALIGN_RIGHT, VALIGN_TOP,
-            "\n"
-            "L|Z: Diagnostics"
-        );
+    if (!theme_is_nextui()) {
+        if (has_extra_info) {
+            ui_components_actions_bar_text_draw(
+                STL_DEFAULT,
+                ALIGN_RIGHT, VALIGN_TOP,
+                "\n"
+                "L|Z: Diagnostics"
+            );
+        }
     }
 
     if (show_extra_info_message && has_extra_info) {
@@ -220,6 +229,7 @@ static void draw (menu_t *menu, surface_t *d) {
 
 
 void view_flashcart_info_init (menu_t *menu) {
+    device_info_track_origin(menu);
     show_extra_info_message = false;
 }
 

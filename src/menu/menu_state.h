@@ -107,6 +107,9 @@ typedef struct {
     /** @brief Mode that was active before the current one, for views reachable
      *         from more than one place (e.g. the NextUI settings tree). */
     menu_mode_t previous_mode;
+    /** @brief Mode the Device Information tabs were opened from; switching
+     *         between the tabs keeps it, so B returns past all of them. */
+    menu_mode_t device_info_origin_mode;
 
     const char *storage_prefix;
     settings_t settings;
