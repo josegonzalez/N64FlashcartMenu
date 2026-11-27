@@ -88,7 +88,7 @@ Full-screen background images are supported in two ways:
   sd:/games/.media/bg.png
   ```
 
-  The per-folder background overrides the global one while you are inside that folder and is restored when you leave.
+  The per-folder background overrides the global one while you are inside that folder and is restored when you leave. On consoles without an Expansion Pak (Jumper Pak), the per-folder background takes over the memory reserved for the global background rather than allocating a second full-screen image: the global background is reloaded from its cache when you leave the folder, and the folder background is decoded again after the load screen or image viewer has borrowed that memory.
 
 ### Settings
 

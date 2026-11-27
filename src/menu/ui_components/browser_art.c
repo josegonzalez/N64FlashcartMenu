@@ -467,8 +467,12 @@ static void bg_decoder_callback (png_err_t err, surface_t *image, void *data) {
     }
     free(source_path);
     // A NULL image (decode error) clears the override, falling back to the
-    // global background.
+    // global background (restored from its cache if the decode had claimed
+    // its buffer; a no-op otherwise).
     ui_components_background_set_override(image);
+    if (!image) {
+        ui_components_background_reload();
+    }
 }
 
 static void bg_update (const char *dir) {
@@ -484,6 +488,13 @@ static void bg_update (const char *dir) {
         return;
     }
 
+    // The load screen and image viewer borrow the decode buffer a buffered
+    // folder background lives in; decode it again once they are done.
+    if (ui_components_background_override_evicted() && !bg_loading) {
+        bg_pending = true;
+        bg_debounce = 2;
+    }
+
     if (bg_pending && !bg_loading) {
         if (--bg_debounce > 0) {
             return;
@@ -495,16 +506,28 @@ static void bg_update (const char *dir) {
             path_t *path = path_init(bg_dir, MEDIA_DIRECTORY);
             path_push(path, bg_media->name);
 
-            surface_t *cached = ui_components_image_cache_load(path_get(path), DISPLAY_WIDTH, DISPLAY_HEIGHT);
+            // Low-memory consoles cannot hold a second full-screen surface
+            // next to the global background, so the folder background takes
+            // over the background's reserved decode buffer instead.
+            bool low_memory = !is_memory_expanded();
+            surface_t *cached = low_memory ? NULL : ui_components_image_cache_load(path_get(path), DISPLAY_WIDTH, DISPLAY_HEIGHT);
             if (cached) {
                 ui_components_background_set_override(cached);
                 bg_pending = false;
             } else {
-                png_err_t err = png_decoder_start(path_get(path), DISPLAY_WIDTH, DISPLAY_HEIGHT, bg_decoder_callback, strdup(path_get(path)));
+                surface_t *buffer = low_memory ? ui_components_background_claim_decode_buffer() : NULL;
+                char *source_path = strdup(path_get(path));
+                png_err_t err = buffer
+                    ? png_decoder_start_into(path_get(path), DISPLAY_WIDTH, DISPLAY_HEIGHT, buffer, bg_decoder_callback, source_path)
+                    : png_decoder_start(path_get(path), DISPLAY_WIDTH, DISPLAY_HEIGHT, bg_decoder_callback, source_path);
                 if (err == PNG_OK) {
                     bg_loading = true;
                     bg_pending = false;
                 } else {
+                    free(source_path);
+                    if (buffer) {
+                        ui_components_background_reload();
+                    }
                     bg_debounce = ART_RETRY_FRAMES;
                 }
             }

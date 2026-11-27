@@ -247,6 +247,24 @@ surface_t *ui_components_background_get_decode_buffer(void);
 void ui_components_background_set_override(surface_t *image);
 
 /**
+ * @brief Free the global background image and hand its decode buffer to an override.
+ *
+ * For low-memory consoles: decode a per-folder background into the returned
+ * buffer and pass the result to ui_components_background_set_override(). The
+ * global background is restored from its cache when the override is cleared.
+ *
+ * @return The reserved decode buffer, or NULL if unavailable.
+ */
+surface_t *ui_components_background_claim_decode_buffer(void);
+
+/**
+ * @brief Whether a buffered override was evicted by another decode-buffer user.
+ *
+ * Clears the flag; the browser re-decodes its folder background when true.
+ */
+bool ui_components_background_override_evicted(void);
+
+/**
  * @brief Draw the file list component.
  *
  * @param list List of entries.

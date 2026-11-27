@@ -18,6 +18,10 @@
 
 static surface_t *override_image = NULL;
 static rspq_block_t *override_display_list = NULL;
+/** True while the override image is a view of the reserved decode buffer. */
+static bool override_in_decode_buffer = false;
+/** Set when another user of the decode buffer evicted a buffered override. */
+static bool override_evicted = false;
 
 /**
  * @brief Structure for background image cache metadata.
@@ -400,7 +404,9 @@ void ui_components_background_replace_image(surface_t *image) {
  * @param image Pointer to the override image surface, or NULL.
  */
 void ui_components_background_set_override(surface_t *image) {
+    bool was_in_decode_buffer = override_in_decode_buffer;
     if (override_image) {
+        // A buffered override is a non-owning view; surface_free leaves the buffer.
         surface_free(override_image);
         free(override_image);
         override_image = NULL;
@@ -409,11 +415,32 @@ void ui_components_background_set_override(surface_t *image) {
         rdpq_call_deferred(display_list_free, override_display_list);
         override_display_list = NULL;
     }
+    override_in_decode_buffer = false;
 
     if (image) {
         override_image = image;
         override_display_list = build_background_display_list(override_image);
+        override_in_decode_buffer = background && (image->buffer == background->decode_buffer.buffer);
     }
+
+    // The global background gave up the decode buffer for the override; bring
+    // it back from its cache once the buffer is free again.
+    if (was_in_decode_buffer && !override_in_decode_buffer) {
+        ui_components_background_reload();
+    }
+}
+
+surface_t *ui_components_background_claim_decode_buffer(void) {
+    ui_components_background_image_free_only();
+    surface_t *buffer = ui_components_background_get_decode_buffer();
+    override_evicted = false;
+    return buffer;
+}
+
+bool ui_components_background_override_evicted(void) {
+    bool evicted = override_evicted;
+    override_evicted = false;
+    return evicted;
 }
 
 /**
@@ -438,6 +465,10 @@ surface_t *ui_components_background_get_image(void) {
 
 void ui_components_background_reload(void) {
     if (!background || !background->cache_location) {
+        return;
+    }
+    if (override_in_decode_buffer) {
+        // The override owns the buffer; the global image returns when it is cleared.
         return;
     }
     if (background->decode_buffer.buffer == NULL) {
@@ -473,6 +504,17 @@ void ui_components_background_image_free_only(void) {
 surface_t *ui_components_background_get_decode_buffer(void) {
     if (!background || background->decode_buffer.buffer == NULL) {
         return NULL;
+    }
+    if (override_in_decode_buffer) {
+        rspq_wait();
+        if (override_display_list) {
+            rspq_block_free(override_display_list);
+            override_display_list = NULL;
+        }
+        free(override_image);
+        override_image = NULL;
+        override_in_decode_buffer = false;
+        override_evicted = true;
     }
     return &background->decode_buffer;
 }
