@@ -25,6 +25,11 @@ ROOT_MEDIA_DIR = os.path.join(FIXTURES_DIR, ".media")
 
 Z64_MAGIC = 0x80371240
 
+# The GoldenEye fixture's full description: long enough to scroll in the text viewer.
+FULL_DESCRIPTION = "\n".join(
+    [f"Paragraph {i + 1}: a fixture full description line that the text viewer wraps and scrolls." for i in range(24)]
+) + "\n"
+
 # (filename, game code, sidecar art color, art size)
 # Art must fit within the browser art decode limit (288x288).
 ROMS = [
@@ -236,6 +241,11 @@ def main():
                 "hard cut needs several full lines of text to prove that the "
                 "fourth line never renders and nothing collides with the art "
                 "panel or the footer pills below.\n")
+        # A full description file, opened from the load screen with Down when
+        # Show Full ROM Descriptions is on.
+        f.write("long-desc=description.txt\n")
+    with open(os.path.join(metadata_dir, "description.txt"), "w") as f:
+        f.write(FULL_DESCRIPTION)
 
     # Metadata art for Mario Kart 64 (NKTE): front and back box art so the
     # load screen's Left/Right image cycling and its hint have two images.
@@ -264,6 +274,7 @@ def main():
             f.write(f"theme={theme}\n")
             f.write("first_run=false\n")
             f.write("default_directory=/games\n")
+            f.write("show_full_rom_descriptions=true\n")
 
     # A user palette so the SD-card palette scan path is exercised alongside
     # the palettes embedded in the ROM.

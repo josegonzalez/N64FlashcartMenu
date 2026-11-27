@@ -59,6 +59,8 @@ void menu_show_error (menu_t *menu, char *error_message) {
     // favor of the stale entry.
     menu->load.load_history_id = -1;
     menu->load.load_favorite_id = -1;
+    // The NextUI collections' load target follows the same rule.
+    menu->load.load_collection_id = -1;
     menu->next_mode = MENU_MODE_ERROR;
     menu->error_message = error_message;
 }

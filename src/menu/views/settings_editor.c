@@ -604,6 +604,7 @@ static const struct {
     { "Menu Theme", "Switch between the Classic and NextUI look" },
     { "Use Saves Folder", "Store ROM saves in a separate saves folder" },
     { "Wrap File List", "Wrap the cursor around at the ends of lists" },
+    { "Show Full ROM Descriptions", "Press Down on a game to read its full description" },
     { "Show Hidden Files", "Show system files and hidden entries in the browser" },
     { "Only Supported Files", "Hide files the menu cannot load or open" },
     { "Show Saves Folder", "Show the saves folder in the browser" },

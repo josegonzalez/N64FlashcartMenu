@@ -1105,6 +1105,30 @@ static bool load_value_dimmed (const char *value) {
 }
 
 /**
+ * @brief The NextUI hero description: metadata.ini short description, then the
+ *        game database, then a placeholder. No truncation glyph: the hero box
+ *        hard-cuts at three lines, and the NextUI font has no arrow glyphs.
+ */
+static const char *format_nextui_description (menu_t *menu) {
+    if (menu->load.rom_info.meta.short_description && menu->load.rom_info.meta.short_description[0]) {
+        return menu->load.rom_info.meta.short_description;
+    }
+    if (menu->load.rom_info.db.description) {
+        return menu->load.rom_info.db.description;
+    }
+    return "No description available.";
+}
+
+/** @brief Whether Down opens a full description (setting on and one exists). */
+static bool nextui_has_full_description (menu_t *menu) {
+    if (!menu->settings.show_full_rom_descriptions) {
+        return false;
+    }
+    const char *full_description = load_full_description(menu);
+    return full_description && full_description[0];
+}
+
+/**
  * @brief The NextUI load screen: standard theme chrome (title pill and
  *        accent hint groups), a hero band with the description and byline
  *        beside the art panel, and an 8-row two-column icon ledger.
@@ -1116,12 +1140,19 @@ static void draw_nextui_load (menu_t *menu) {
     char clean_name[256];
     theme_display_name(rom_filename, clean_name, sizeof(clean_name));
     ui_components_nextui_title_draw(NEXTUI_TITLE_MAX_WIDTH, clean_name);
-    ui_components_nextui_hint_group_draw_top(true, (ui_components_nextui_hint_t []) {
-        { "START", "INFO" },
-    }, 1);
+    if (nextui_has_full_description(menu)) {
+        ui_components_nextui_hint_group_draw_top(true, (ui_components_nextui_hint_t []) {
+            { "DOWN", "MORE" },
+            { "START", "INFO" },
+        }, 2);
+    } else {
+        ui_components_nextui_hint_group_draw_top(true, (ui_components_nextui_hint_t []) {
+            { "START", "INFO" },
+        }, 1);
+    }
 
     // Hero band: description is the main content, hard-cut at 3 lines.
-    const char *description = format_rom_description(menu);
+    const char *description = format_nextui_description(menu);
     LOAD_LAYOUT_ASSERT(NEXTUI_LOAD_MARGIN, NEXTUI_LOAD_HERO_Y,
         NEXTUI_LOAD_MARGIN + NEXTUI_LOAD_DESC_W,
         NEXTUI_LOAD_HERO_Y + (NEXTUI_LOAD_DESC_LINES * NEXTUI_LOAD_DESC_LINE_H));
@@ -1724,7 +1755,7 @@ void view_load_rom_display (menu_t *menu, surface_t *display) {
     }
 
     if (menu->next_mode != MENU_MODE_LOAD_ROM && menu->next_mode != MENU_MODE_DATEL_CODE_EDITOR) {
-        // Preserve history/favorite/collection context across a round-trip to the full description
+        // Preserve history/favorite context across a round-trip to the full description
         // view, so view_load_rom_init() reloads the same ROM entry when we return,
         // rather than falling back to whatever is currently selected in the browser.
         if (menu->next_mode != MENU_MODE_TEXT_VIEWER) {
