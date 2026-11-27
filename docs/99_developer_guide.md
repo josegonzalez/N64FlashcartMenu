@@ -153,7 +153,7 @@ Because emulator control interfaces typically cannot inject controller input, de
 FLAGS="-DDEV_INITIAL_MODE=MENU_MODE_SETTINGS_EDITOR" TEST_FS=1 make
 ```
 
-Additional flags: `-DDEV_INITIAL_ROM` primes the ROM load screen with a fixture ROM, `-DDEV_INITIAL_ENTRY` fakes a highlighted browser entry (used by the music player), `-DDEV_INITIAL_IMAGE` boots the image viewer with the fixture background, and `-DDEV_INITIAL_COLLECTION` primes the active collection for the collection contents view. Touch `src/menu/views/startup.c` when changing these flags so the object recompiles.
+Additional flags: `-DDEV_INITIAL_ROM` primes the ROM load screen with a fixture ROM, `-DDEV_INITIAL_ENTRY` fakes a highlighted browser entry (used by the music player), `-DDEV_INITIAL_IMAGE` boots the image viewer with the fixture background, and `-DDEV_INITIAL_COLLECTION` primes the active collection for the collection contents view. `-DDEV_FAKE_LOW_VOLTAGE` makes the flashcart layer report 2.9V so the low-voltage startup warning appears in the emulator (no `DEV_INITIAL_MODE` needed). Touch `src/menu/views/startup.c` when changing these flags so the object recompiles.
 
 ### Driving the menu with injected input
 

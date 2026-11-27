@@ -413,6 +413,11 @@ flashcart_err_t flashcart_get_button_state (bool *pressed) {
  * @return bool True if supported.
  */
 bool flashcart_has_voltage_temperature (void) {
+#ifdef DEV_FAKE_LOW_VOLTAGE
+    // Development aid: report diagnostics so emulator runs reach the
+    // low-voltage startup warning.
+    return true;
+#endif
     return (flashcart->get_voltage_temperature != NULL);
 }
 
@@ -427,6 +432,13 @@ flashcart_err_t flashcart_get_voltage_temperature (uint16_t *voltage_mv, int16_t
     if ((voltage_mv == NULL) || (temperature_deci_c == NULL)) {
         return FLASHCART_ERR_ARGS;
     }
+
+#ifdef DEV_FAKE_LOW_VOLTAGE
+    // Development aid: 2.9V, just under the 3.0V startup warning threshold.
+    *voltage_mv = 2900;
+    *temperature_deci_c = 350;
+    return FLASHCART_OK;
+#endif
 
     if (!flashcart->get_voltage_temperature) {
         return FLASHCART_ERR_FUNCTION_NOT_SUPPORTED;
