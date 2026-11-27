@@ -13,6 +13,7 @@ import os
 import shutil
 import struct
 import subprocess
+import zipfile
 
 FIXTURES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
 FONT_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "fonts", "BPreplayBold.ttf")
@@ -82,6 +83,42 @@ def make_background(path):
     ], check=True)
 
 
+def make_embedded_meta(path, title):
+    """Write a .meta ZIP sidecar holding metadata.ini plus embedded images."""
+    images = [
+        ("boxart_front.png", "Embedded front", "#AD1457"),
+        ("boxart_back.png", "Embedded back", "#880E4F"),
+        ("cartart_front.png", "Embedded cart", "#4A148C"),
+        ("screenshot1.png", "Embedded shot", "#1A237E"),
+    ]
+    tmp_dir = path + ".parts"
+    os.makedirs(tmp_dir, exist_ok=True)
+    try:
+        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("metadata.ini", "\n".join([
+                "[meta]",
+                f"name={title}",
+                "author=Fixture Homebrew",
+                "short-desc=A homebrew fixture whose box art, cart art and "
+                "screenshot all live inside its metadata ZIP.",
+                "screenshots=screenshot1.png",
+                "",
+                "[boxart]",
+                "front=boxart_front.png",
+                "back=boxart_back.png",
+                "",
+                "[cartart]",
+                "front=cartart_front.png",
+                "",
+            ]))
+            for name, label, color in images:
+                part = os.path.join(tmp_dir, name)
+                make_art(part, label, color, (158, 112))
+                z.write(part, name)
+    finally:
+        shutil.rmtree(tmp_dir)
+
+
 def write_collection(path, names):
     with open(path, "w") as f:
         f.write("[collection]\n")
@@ -119,6 +156,12 @@ def main():
     os.makedirs(homebrew_dir, exist_ok=True)
     make_rom(os.path.join(homebrew_dir, "N64brew Demo.z64"), "N64brew Demo", "NBDE")
     make_art(os.path.join(MEDIA_DIR, "Homebrew.png"), "Homebrew", "#37474F", (280, 200))
+
+    # A homebrew ROM whose .meta sidecar is a ZIP with embedded art: box art
+    # front/back, a cart art front and a screenshot. The load screen must
+    # prefer these over SD-card metadata art and cycle through all four.
+    make_rom(os.path.join(homebrew_dir, "Embedded Art Demo.z64"), "Embedded Art Demo", "NEAE")
+    make_embedded_meta(os.path.join(homebrew_dir, "Embedded Art Demo.meta"), "Embedded Art Demo")
 
     # Note: .media/Homebrew.sprite is a checked-in fixture generated with
     # libdragon's mksprite (--format RGBA16 --compress 1) from a visually

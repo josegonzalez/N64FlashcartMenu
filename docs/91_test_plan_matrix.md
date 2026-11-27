@@ -124,6 +124,7 @@ This matrix verifies that the menu displays correctly at boot and when launching
 - [ ] Load screen: description hero (3-line hard cut), byline, icon ledger with dimmed rows, player-count icons
 - [ ] Load screen: game database values with `metadata.ini` overrides (players, publisher, description)
 - [ ] Load screen: box art panel, Left/Right image cycling with hint only when 2+ images, NO IMAGE placeholder
+- [ ] Load screen: images embedded in a `.meta` ZIP (box art, cart art, screenshots) load first and cycle with Left/Right (`Homebrew/Embedded Art Demo` fixture)
 - [ ] Load screen: classic theme layout unchanged
 - [ ] Hint groups render one pill per button pair on all NextUI screens
 - [ ] Load screen: Developer/Publisher/Released rows; art and image scan load lazily after first frame
