@@ -1136,20 +1136,22 @@ static bool nextui_has_full_description (menu_t *menu) {
 static void draw_nextui_load (menu_t *menu) {
     load_icons_load();
 
-    // Header: the theme's standard title pill and top hint group.
-    char clean_name[256];
-    theme_display_name(rom_filename, clean_name, sizeof(clean_name));
-    ui_components_nextui_title_draw(NEXTUI_TITLE_MAX_WIDTH, clean_name);
+    // Header: the top hint group first, then the title in the space it leaves
+    // (the group is one or two pills depending on the full description).
+    float hints_width;
     if (nextui_has_full_description(menu)) {
-        ui_components_nextui_hint_group_draw_top(true, (ui_components_nextui_hint_t []) {
+        hints_width = ui_components_nextui_hint_group_draw_top(true, (ui_components_nextui_hint_t []) {
             { "DOWN", "MORE" },
             { "START", "INFO" },
         }, 2);
     } else {
-        ui_components_nextui_hint_group_draw_top(true, (ui_components_nextui_hint_t []) {
+        hints_width = ui_components_nextui_hint_group_draw_top(true, (ui_components_nextui_hint_t []) {
             { "START", "INFO" },
         }, 1);
     }
+    char clean_name[256];
+    theme_display_name(rom_filename, clean_name, sizeof(clean_name));
+    ui_components_nextui_title_draw(VISIBLE_AREA_WIDTH - hints_width - (NEXTUI_BUTTON_MARGIN * 2), clean_name);
 
     // Hero band: description is the main content, hard-cut at 3 lines.
     const char *description = format_nextui_description(menu);
