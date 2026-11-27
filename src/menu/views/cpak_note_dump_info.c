@@ -197,13 +197,24 @@ static void draw (menu_t *menu, surface_t *d) {
     );
 
     
-    ui_components_messagebox_draw(
-        "Do you want to restore this note dump to the Controller Pak?\n\n"
-        "Controller selected: %d\n\n"
-        "A: Yes  B: No \n"
-        "Left / Right: Change controller",
-        controller_selected + 1
-    );
+    // The NextUI font has no arrow glyphs, so its prompt spells the buttons out.
+    if (theme_is_nextui()) {
+        ui_components_messagebox_draw(
+            "Do you want to restore this note dump to the Controller Pak?\n\n"
+            "Controller selected: %d\n\n"
+            "A: Yes  B: No \n"
+            "Left / Right: Change controller",
+            controller_selected + 1
+        );
+    } else {
+        ui_components_messagebox_draw(
+            "Do you want to restore this note dump to the Controller Pak?\n\n"
+            "Controller selected: %d\n\n"
+            "A: Yes  B: No \n"
+            "<- / ->: Change controller",
+            controller_selected + 1
+        );
+    }
 
     if (start_note_restore) {
         rdpq_detach_show();
