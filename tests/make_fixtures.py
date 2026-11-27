@@ -209,6 +209,11 @@ def main():
 
     make_background(os.path.join(MEDIA_DIR, "bg.png"))
 
+    # A JPEG image in the games folder: listed as an image entry, opened by
+    # the image viewer through the JPEG decoder, and kept by the Show Only
+    # Supported Files filter.
+    make_background(os.path.join(GAMES_DIR, "Wallpaper.jpg"))
+
     # Metadata-scheme fallback art for Super Mario 64 (game code NSME).
     metadata_dir = os.path.join(MENU_DIR, "metadata", "N", "S", "M", "E")
     os.makedirs(metadata_dir, exist_ok=True)
