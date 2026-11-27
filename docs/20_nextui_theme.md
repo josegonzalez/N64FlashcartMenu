@@ -170,6 +170,10 @@ The Controller Pak manager (Settings, System tab) keeps its upstream layout of o
 
 Playing an MP3 under the NextUI theme shows the cleaned track name as the title (scrolling like the browser's selected row when it is too wide for the screen, unless Title Pills is on), the artist, album and year from the file's tags underneath, and a smaller format line (sample rate, bitrate and format). The player itself is the menu's shared audio player, so the cover art, play queue and seek bar behave exactly as they do with the classic look. The queue is drawn in the theme font with the playing track in the selection pill, and the elapsed and total times sit just below the seek bar.
 
+### Dialogs, errors and text
+
+Confirmations, results and error messages appear in a rounded dark panel in the theme font. Their answers show as button pills along the bottom of the panel (for example `B NO` and `A YES`, or `START CLOSE`), with back on the left and confirm on the right; error screens, including the low-voltage warning shown at boot when a flashcart reports under 3.0V, add a `B BACK` pill in the footer. The text viewer, used for `.txt` files and for full game descriptions, shows the file or game name as the screen title above the text and an `UP/DOWN SCROLL` pill when the text is longer than the screen.
+
 ### The load screen
 
 ![NextUI theme load screen](images/nextui_loadscreen.png)

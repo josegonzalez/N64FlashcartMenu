@@ -260,6 +260,14 @@ void ui_components_messagebox_draw (char *fmt, ...) {
     char *formatted = vasnprintf(buffer, &nbytes, fmt, va);
     va_end(va);
 
+    if (theme_is_nextui()) {
+        ui_components_nextui_messagebox_draw(formatted, nbytes);
+        if (formatted != buffer) {
+            free(formatted);
+        }
+        return;
+    }
+
     int paragraph_nbytes = nbytes;
 
     rdpq_paragraph_t *paragraph = rdpq_paragraph_build(&(rdpq_textparms_t) {
@@ -269,7 +277,7 @@ void ui_components_messagebox_draw (char *fmt, ...) {
         .valign = VALIGN_CENTER,
         .wrap = WRAP_WORD,
         .line_spacing = TEXT_LINE_SPACING_ADJUST,
-    }, theme_is_nextui() ? FNT_NEXTUI_TINY : FNT_DEFAULT, formatted, &paragraph_nbytes);
+    }, FNT_DEFAULT, formatted, &paragraph_nbytes);
 
     if (formatted != buffer) {
         free(formatted);

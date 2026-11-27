@@ -94,6 +94,20 @@ static void draw (menu_t *menu, surface_t *d) {
 
     ui_components_background_draw();
 
+    if (theme_is_nextui()) {
+        // Title: the game's name for a full description from its load screen,
+        // otherwise the text file's name; both cleaned like the browser.
+        const char *source = (menu->text_viewer.return_mode == MENU_MODE_LOAD_ROM && menu->load.rom_path)
+            ? path_last_get(menu->load.rom_path)
+            : menu->browser.entry->name;
+        char title[256];
+        theme_display_name(source, title, sizeof(title));
+        ui_components_nextui_title_draw(0, title);
+        ui_components_nextui_body_text_draw_at(
+            VISIBLE_AREA_Y0 + NEXTUI_PILL_HEIGHT + (NEXTUI_BUTTON_MARGIN * 2),
+            FNT_NEXTUI_TINY, "%s", text->contents + text->offset
+        );
+    } else {
     ui_components_layout_draw();
 
     ui_components_main_text_draw(
@@ -102,14 +116,13 @@ static void draw (menu_t *menu, surface_t *d) {
         "%s\n",
         text->contents + text->offset
     );
+    }
 
     if (theme_is_nextui()) {
         if (text->vertical_scroll_possible) {
-            ui_components_nextui_pill_text_draw(
-                FNT_NEXTUI_SMALL, STL_GRAY,
-                NEXTUI_LIST_X + NEXTUI_BUTTON_PADDING, NEXTUI_HINT_Y - 34, 0, 30,
-                ALIGN_LEFT, "Up / Down: scroll"
-            );
+            ui_components_nextui_hint_group_draw(false, (ui_components_nextui_hint_t []) {
+                { "UP/DOWN", "SCROLL" },
+            }, 1);
         }
         ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
             { "B", "BACK" },
@@ -233,6 +246,10 @@ void view_text_viewer_init (menu_t *menu) {
     }
 
     text->vertical_scroll_possible = (text->lines > LIST_ENTRIES);
+    if (theme_is_nextui()) {
+        // The NextUI body wraps in a larger font, so fewer lines fit.
+        text->vertical_scroll_possible = (text->lines > 1);
+    }
 }
 
 /**

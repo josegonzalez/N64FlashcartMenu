@@ -149,6 +149,10 @@ This matrix verifies that the menu displays correctly at boot and when launching
 - [ ] Controller Pak manager: NextUI port tabs, status line, note rows, A note / Z Pak backups, R options, corrupted Pak offers format
 - [ ] Device Information: NextUI tab strip across Menu/Flashcart/N64 Info, B returns to Settings from any tab, Z diagnostics hint only when supported
 - [ ] Image viewer: JPEG files (`games/Wallpaper.jpg` fixture) are listed as images, open with the NextUI loader and hints, and survive Show Only Supported Files
+- [ ] Dialogs: confirmations and results show their answers as pills inside the NextUI panel (PAL60, remove background, Pak manager format/delete/restore, advanced ROM info), with the full message text
+- [ ] Low-voltage warning (`-DDEV_FAKE_LOW_VOLTAGE`): NextUI panel with a `B BACK` footer pill; classic unchanged
+- [ ] Text viewer: NextUI title (game name for full descriptions, file name for `.txt`), theme-font body, `UP/DOWN SCROLL` pill only when scrollable
+- [ ] Datel editor: NextUI On/Off values readable on the selected row; Off dimmed elsewhere
 - [ ] Box art larger than the documented limits is scaled to fit instead of falling back to the placeholder
 - [ ] Jumper Pak (4MB): directory listings cap at 1024 entries and archives at 512, with an Expansion Pak hint (**not emulator-testable** - ares reports expanded memory)- [ ] Marquee scrolling of long selected names
 - [ ] Settings tree navigation (B returns to settings from RTC/info screens)

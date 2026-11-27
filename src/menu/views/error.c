@@ -20,6 +20,13 @@ static void draw (menu_t *menu, surface_t *d) {
         ui_components_messagebox_draw("Unspecified error");
     }
 
+    // The message has no answer line, so NextUI shows how to leave in the footer.
+    if (theme_is_nextui()) {
+        ui_components_nextui_hint_group_draw(true, (ui_components_nextui_hint_t []) {
+            { "B", "BACK" },
+        }, 1);
+    }
+
     rdpq_detach_show();
 }
 

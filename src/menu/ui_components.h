@@ -678,4 +678,16 @@ float ui_components_nextui_tabs_draw (const char **labels, int count, int select
  */
 void ui_components_nextui_list_row_draw (float y, float h, const char *label, const char *value, bool selected);
 
+/**
+ * @brief Draw a NextUI dialog for a message box text.
+ *
+ * Trailing answer lines in upstream's message box wording ("A: Yes  B: No",
+ * "Press A to continue.", "Press START to return.") become hint pills at the
+ * bottom of the panel; the rest is the centered message.
+ *
+ * @param text The formatted message box text.
+ * @param length Its formatted length (it may contain NUL bytes).
+ */
+void ui_components_nextui_messagebox_draw (const char *text, size_t length);
+
 #endif /* UI_COMPONENTS_H__ */

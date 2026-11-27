@@ -5,6 +5,7 @@
  */
 
 #include <stdarg.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "../ui_components.h"
@@ -170,20 +171,21 @@ static float hint_pill_width (const ui_components_nextui_hint_t *hint) {
     return width + NEXTUI_BUTTON_PADDING;
 }
 
-static float hint_group_draw_at (bool align_right, float y, const ui_components_nextui_hint_t *hints, int count) {
-    // Each hint gets its own pill; the group is laid out with a small gap
-    // between pills and anchored collectively to the chosen edge.
-    const float gap = 8;
+#define HINT_GROUP_GAP (8)
+
+static float hint_group_width (const ui_components_nextui_hint_t *hints, int count) {
     float total = 0;
     for (int i = 0; i < count; i++) {
         total += hint_pill_width(&hints[i]);
         if (i < (count - 1)) {
-            total += gap;
+            total += HINT_GROUP_GAP;
         }
     }
+    return total;
+}
 
-    float x = align_right ? (VISIBLE_AREA_X1 - total) : NEXTUI_LIST_X;
-
+/** @brief Draw hint pills left to right from x, a small gap apart. */
+static void hint_row_draw (float x, float y, const ui_components_nextui_hint_t *hints, int count) {
     for (int i = 0; i < count; i++) {
         float width = hint_pill_width(&hints[i]);
         ui_components_nextui_pill_draw(x, y, width, NEXTUI_PILL_HEIGHT, theme_accent_color());
@@ -196,9 +198,15 @@ static float hint_group_draw_at (bool align_right, float y, const ui_components_
             ui_components_nextui_pill_text_draw(FNT_NEXTUI_SMALL, STL_NEXTUI_HINT, cursor, y, 0, NEXTUI_PILL_HEIGHT, ALIGN_LEFT, hints[i].label);
         }
 
-        x += width + gap;
+        x += width + HINT_GROUP_GAP;
     }
+}
 
+static float hint_group_draw_at (bool align_right, float y, const ui_components_nextui_hint_t *hints, int count) {
+    // Each hint gets its own pill; the group is anchored collectively to the
+    // chosen edge.
+    float total = hint_group_width(hints, count);
+    hint_row_draw(align_right ? (VISIBLE_AREA_X1 - total) : NEXTUI_LIST_X, y, hints, count);
     return total;
 }
 
@@ -410,4 +418,174 @@ void ui_components_nextui_panel_draw (float x0, float y0, float x1, float y1, co
             rdpq_sprite_blit(panel_corner_16, x0, y0 + r, &fill);
         }
     rdpq_mode_pop();
+}
+
+#define NEXTUI_DIALOG_MAX_HINTS (4)
+#define NEXTUI_DIALOG_TEXT_WIDTH (420)
+#define NEXTUI_DIALOG_PADDING (24)
+#define NEXTUI_DIALOG_LABEL_LENGTH (16)
+
+typedef struct {
+    ui_components_nextui_hint_t hints[NEXTUI_DIALOG_MAX_HINTS];
+    char buttons[NEXTUI_DIALOG_MAX_HINTS][8];
+    char labels[NEXTUI_DIALOG_MAX_HINTS][NEXTUI_DIALOG_LABEL_LENGTH];
+    int count;
+} dialog_hints_t;
+
+static bool dialog_hint_add (dialog_hints_t *h, const char *button, const char *label) {
+    if (h->count >= NEXTUI_DIALOG_MAX_HINTS) {
+        return false;
+    }
+    // "L|Z" reads as the Z pill, like every other NextUI hint.
+    snprintf(h->buttons[h->count], sizeof(h->buttons[0]), "%s", (strcmp(button, "L|Z") == 0) ? "Z" : button);
+    size_t n = 0;
+    for (; label[n] && n < sizeof(h->labels[0]) - 1; n++) {
+        char c = label[n];
+        h->labels[h->count][n] = (c >= 'a' && c <= 'z') ? (c - 'a' + 'A') : c;
+    }
+    h->labels[h->count][n] = '\0';
+    h->hints[h->count] = (ui_components_nextui_hint_t) { h->buttons[h->count], h->labels[h->count] };
+    h->count++;
+    return true;
+}
+
+static bool dialog_button_valid (const char *b) {
+    return !strcmp(b, "A") || !strcmp(b, "B") || !strcmp(b, "R") || !strcmp(b, "Z") ||
+           !strcmp(b, "L|Z") || !strcmp(b, "START");
+}
+
+/**
+ * @brief Parse one answer line ("A: Yes  B: No", "Press A to continue.") into hints.
+ * @return false (leaving h untouched) when the line is ordinary message text.
+ */
+static bool dialog_parse_answer_line (const char *line, dialog_hints_t *h) {
+    dialog_hints_t parsed = { .count = 0 };
+    char copy[128];
+    snprintf(copy, sizeof(copy), "%s", line);
+
+    char *word = NULL;
+    char button[8];
+    char action[16];
+    if (sscanf(copy, "Press %7s to %15s", button, action) == 2) {
+        size_t len = strlen(action);
+        while (len > 0 && (action[len - 1] == '.' || action[len - 1] == '!')) {
+            action[--len] = '\0';
+        }
+        if (!dialog_button_valid(button)) {
+            return false;
+        }
+        dialog_hint_add(&parsed, button, !strcmp(action, "return") ? "close" : action);
+    } else {
+        // Pairs of "<button>: <word>", separated by spaces or commas.
+        char *save = NULL;
+        for (char *tok = strtok_r(copy, " ,", &save); tok; tok = strtok_r(NULL, " ,", &save)) {
+            size_t len = strlen(tok);
+            if (!word && len > 1 && tok[len - 1] == ':') {
+                tok[len - 1] = '\0';
+                if (!dialog_button_valid(tok)) {
+                    return false;
+                }
+                word = tok;
+            } else if (word) {
+                dialog_hint_add(&parsed, word, tok);
+                word = NULL;
+            } else {
+                return false;
+            }
+        }
+        if (word || parsed.count == 0) {
+            return false;
+        }
+    }
+
+    for (int i = 0; i < parsed.count; i++) {
+        dialog_hint_add(h, parsed.buttons[i], parsed.labels[i]);
+    }
+    return true;
+}
+
+void ui_components_nextui_messagebox_draw (const char *text, size_t length) {
+    // Copy the formatted text, dropping embedded NULs (a "%c" of 0 in
+    // upstream's format strings) that the classic renderer shows as nothing.
+    char body[768];
+    size_t used = 0;
+    for (size_t i = 0; i < length; i++) {
+        if (text[i] != '\0' && used < sizeof(body) - 1) {
+            body[used++] = text[i];
+        }
+    }
+    body[used] = '\0';
+
+    // Split off trailing answer lines; what remains is the message.
+    dialog_hints_t answers = { .count = 0 };
+    while (true) {
+        size_t len = strlen(body);
+        while (len > 0 && (body[len - 1] == '\n' || body[len - 1] == ' ')) {
+            body[--len] = '\0';
+        }
+        char *line = strrchr(body, '\n');
+        char *start = line ? line + 1 : body;
+        while (*start == ' ' || *start == '\t') {
+            start++;
+        }
+        dialog_hints_t line_hints = { .count = 0 };
+        if (!*start || !dialog_parse_answer_line(start, &line_hints)) {
+            break;
+        }
+        // Earlier lines' answers come first.
+        dialog_hints_t merged = { .count = 0 };
+        for (int i = 0; i < line_hints.count; i++) dialog_hint_add(&merged, line_hints.buttons[i], line_hints.labels[i]);
+        for (int i = 0; i < answers.count; i++) dialog_hint_add(&merged, answers.buttons[i], answers.labels[i]);
+        answers = merged;
+        for (int i = 0; i < answers.count; i++) {
+            answers.hints[i] = (ui_components_nextui_hint_t) { answers.buttons[i], answers.labels[i] };
+        }
+        if (!line) {
+            body[0] = '\0';
+            break;
+        }
+        *line = '\0';
+    }
+
+    // NextUI order: B (back) first, A (confirm) last.
+    dialog_hints_t ordered = { .count = 0 };
+    for (int pass = 0; pass < 3; pass++) {
+        for (int i = 0; i < answers.count; i++) {
+            bool is_b = !strcmp(answers.buttons[i], "B");
+            bool is_a = !strcmp(answers.buttons[i], "A");
+            if ((pass == 0 && is_b) || (pass == 1 && !is_a && !is_b) || (pass == 2 && is_a)) {
+                dialog_hint_add(&ordered, answers.buttons[i], answers.labels[i]);
+            }
+        }
+    }
+
+    int body_nbytes = strlen(body);
+    rdpq_paragraph_t *paragraph = rdpq_paragraph_build(&(rdpq_textparms_t) {
+        .width = NEXTUI_DIALOG_TEXT_WIDTH,
+        .height = VISIBLE_AREA_HEIGHT,
+        .align = ALIGN_CENTER,
+        .wrap = WRAP_WORD,
+    }, FNT_NEXTUI_TINY, body, &body_nbytes);
+
+    float text_h = paragraph ? (paragraph->bbox.y1 - paragraph->bbox.y0) : 0;
+    float text_w = paragraph ? (paragraph->bbox.x1 - paragraph->bbox.x0) : 0;
+    float hints_w = ordered.count ? hint_group_width(ordered.hints, ordered.count) : 0;
+    float inner_w = (text_w > hints_w) ? text_w : hints_w;
+    float inner_h = text_h + (ordered.count ? (NEXTUI_DIALOG_PADDING + NEXTUI_PILL_HEIGHT) : 0);
+
+    float x0 = DISPLAY_CENTER_X - (inner_w / 2) - NEXTUI_DIALOG_PADDING;
+    float y0 = DISPLAY_CENTER_Y - (inner_h / 2) - NEXTUI_DIALOG_PADDING;
+    float x1 = DISPLAY_CENTER_X + (inner_w / 2) + NEXTUI_DIALOG_PADDING;
+    float y1 = DISPLAY_CENTER_Y + (inner_h / 2) + NEXTUI_DIALOG_PADDING;
+    ui_components_nextui_panel_draw(x0, y0, x1, y1, RGBA32(0x2A, 0x2A, 0x2A, 0xFF));
+
+    if (paragraph) {
+        // The paragraph is centered within its box; render the box centered.
+        rdpq_paragraph_render(paragraph, DISPLAY_CENTER_X - (NEXTUI_DIALOG_TEXT_WIDTH / 2),
+            y0 + NEXTUI_DIALOG_PADDING - paragraph->bbox.y0);
+        rdpq_paragraph_free(paragraph);
+    }
+    if (ordered.count) {
+        hint_row_draw(DISPLAY_CENTER_X - (hints_w / 2), y1 - NEXTUI_DIALOG_PADDING - NEXTUI_PILL_HEIGHT, ordered.hints, ordered.count);
+    }
 }
