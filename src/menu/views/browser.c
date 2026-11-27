@@ -467,6 +467,13 @@ static bool load_directory (menu_t *menu) {
             hide = true;
         }
 
+        // NextUI hides ROM metadata sidecars (.meta) unless Show Hidden Files is
+        // on, as it hides .media art: they describe the ROM beside them and are
+        // read from its load screen.
+        if (!menu->settings.show_protected_entries && theme_is_nextui() && (entry_type == ENTRY_TYPE_ROM_META)) {
+            hide = true;
+        }
+
         if (!hide) {
             if (!is_memory_expanded() && menu->browser.entries >= DIRECTORY_MAX_ENTRIES_JUMPER_PAK) {
                 path_free(path);

@@ -73,7 +73,7 @@ sd:/games/Homebrew/
 sd:/games/.media/Homebrew.png
 ```
 
-The `.media` folder is hidden in the file browser.
+The `.media` folder is hidden in the file browser. ROM metadata sidecars (`.meta` files, including the ZIPs that embed box art) are hidden the same way under the NextUI theme, since their content shows on the ROM's load screen; turn on **Show Hidden Files** to list them.
 
 Images larger than the limits above are scaled down to fit rather than rejected, so oversized art still shows.
 
